@@ -1,0 +1,41 @@
+package mr.foncier_api.core.geo;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.SuperBuilder;
+import mr.foncier_api.common.entity.BaseEntity;
+
+@Getter
+@Setter
+@SuperBuilder
+@NoArgsConstructor
+@Entity
+@Table(name = "referentiel_moughataa", schema = "public")
+public class Moughataa extends BaseEntity {
+
+    @NotNull
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "wilaya_id", nullable = false)
+    private Wilaya wilaya;
+
+    @NotBlank
+    @Column(name = "code", nullable = false, unique = true, length = 20)
+    private String code;
+
+    @NotBlank
+    @Column(name = "nom_fr", nullable = false, length = 100)
+    private String nomFr;
+
+    @NotBlank
+    @Column(name = "nom_ar", nullable = false, length = 100)
+    private String nomAr;
+}
