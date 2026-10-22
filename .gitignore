@@ -1,13 +1,95 @@
-# Gradle
+# ===================================================================
+# Build & Tooling (Gradle, Java, Maven)
+# ===================================================================
 .gradle/
+**/build/
 build/
+**/out/
+out/
+target/
+bin/
+*.class
 
+# Archives (garder le wrapper Gradle)
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+!gradle/wrapper/gradle-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# ===================================================================
+# IDEs & Text Editors
+# ===================================================================
 # IntelliJ IDEA
-.idea/workspace.xml
-.idea/shelf/
-.idea/tasks.xml
-.idea/usage.statistics.xml
+.idea/
+*.iws
+*.iml
+*.ipr
 
-# Operating System
+# Eclipse / STS
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+
+# Visual Studio Code
+.vscode/
+
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+# ===================================================================
+# Environnement, Secrets & Fichiers Locaux
+# ===================================================================
+.env
+.env.*
+!.env.example
+*.local
+
+# ===================================================================
+# Logs & Rapports d'erreur JVM
+# ===================================================================
+*.log
+logs/
+hs_err_pid*
+replay_pid*
+
+# ===================================================================
+# Système d'exploitation (Windows, macOS, Linux)
+# ===================================================================
+# Windows
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+
+# ===================================================================
+# Fichiers temporaires & divers
+# ===================================================================
+HELP.md
+docs/
+*.tmp
+*.bak
+*.swp
+*.swo
