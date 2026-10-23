@@ -10,15 +10,15 @@ target/
 bin/
 *.class
 
-# Archives (garder le wrapper Gradle)
+# Archives (garder le wrapper Maven)
 *.jar
 *.war
 *.ear
 *.zip
 *.tar.gz
 *.rar
-!gradle/wrapper/gradle-wrapper.jar
-!**/gradle/wrapper/gradle-wrapper.jar
+!.mvn/wrapper/maven-wrapper.jar
+!**/.mvn/wrapper/maven-wrapper.jar
 
 # ===================================================================
 # IDEs & Text Editors
