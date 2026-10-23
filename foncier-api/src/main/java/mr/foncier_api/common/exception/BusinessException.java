@@ -32,4 +32,24 @@ public class BusinessException extends RuntimeException {
         this.details = details;
         this.retryAfterSeconds = retryAfterSeconds;
     }
+
+    public ErrorCode getErrorCode() {
+        return errorCode;
+    }
+
+    public String getMessageFr() {
+        return messageFr;
+    }
+
+    public String getMessageAr() {
+        return messageAr;
+    }
+
+    public Map<String, List<String>> getDetails() {
+        return details;
+    }
+
+    public Integer getRetryAfterSeconds() {
+        return retryAfterSeconds;
+    }
 }
