@@ -1,7 +1,5 @@
 package mr.foncier_api.config;
 
-import mr.foncier_api.entity.core.Utilisateur;
-
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import mr.foncier_api.exception.ErrorCode;
@@ -69,6 +67,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/v1/auth/**",
                                 "/auth/**",
+                                "/uploads/users/**",
+                                "/uploads/properties/**",
                                 "/v1/properties",
                                 "/v1/properties/featured",
                                 "/v1/properties/nearby",

@@ -22,6 +22,15 @@ public class BusinessException extends RuntimeException {
             ErrorCode errorCode,
             String messageFr,
             String messageAr,
+            Map<String, List<String>> details
+    ) {
+        this(errorCode, messageFr, messageAr, details, null);
+    }
+
+    public BusinessException(
+            ErrorCode errorCode,
+            String messageFr,
+            String messageAr,
             Map<String, List<String>> details,
             Integer retryAfterSeconds
     ) {

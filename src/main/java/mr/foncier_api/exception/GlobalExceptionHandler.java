@@ -8,9 +8,11 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.ArrayList;
@@ -48,6 +50,44 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(ErrorCode.VALIDATION_ERROR.getHttpStatus())
                 .body(new ApiErrorResponse(ErrorCode.VALIDATION_ERROR.name(), mainMessage, details));
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiErrorResponse> handleMissingPart(
+            MissingServletRequestPartException ex,
+            HttpServletRequest request
+    ) {
+        boolean isArabic = isArabic(request);
+        String partName = ex.getRequestPartName();
+        String msg = isArabic
+                ? "الملف '" + partName + "' مطلوب"
+                : "Le fichier '" + partName + "' est requis";
+        return ResponseEntity
+                .status(ErrorCode.VALIDATION_ERROR.getHttpStatus())
+                .body(new ApiErrorResponse(
+                        ErrorCode.VALIDATION_ERROR.name(),
+                        msg,
+                        Map.of(partName, List.of("Ce fichier est requis"))
+                ));
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiErrorResponse> handleMissingParameter(
+            MissingServletRequestParameterException ex,
+            HttpServletRequest request
+    ) {
+        boolean isArabic = isArabic(request);
+        String paramName = ex.getParameterName();
+        String msg = isArabic
+                ? "الحقل '" + paramName + "' مطلوب"
+                : "Le champ '" + paramName + "' est requis";
+        return ResponseEntity
+                .status(ErrorCode.VALIDATION_ERROR.getHttpStatus())
+                .body(new ApiErrorResponse(
+                        ErrorCode.VALIDATION_ERROR.name(),
+                        msg,
+                        Map.of(paramName, List.of("Ce champ est requis"))
+                ));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

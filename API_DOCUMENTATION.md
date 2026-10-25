@@ -15,9 +15,16 @@
    - [3.2 Vérifier le code OTP & Se connecter (`POST /v1/auth/verify-otp`)](#32-vérifier-le-code-otp--se-connecter)
    - [3.3 Rafraîchir la session (`POST /v1/auth/refresh`)](#33-rafraîchir-la-session-rotation-du-refresh-token)
    - [3.4 Fermer la session (`POST /v1/auth/logout`)](#34-fermer-la-session)
-4. [Structure des Tokens JWT & Objet `User`](#4-structure-des-tokens-jwt--objet-user)
-5. [Format Standardisé des Erreurs & Localisation (`fr` / `ar`)](#5-format-standardisé-des-erreurs--localisation-fr--ar)
-6. [Enveloppe de Pagination & Coordonnées GPS](#6-enveloppe-de-pagination--coordonnées-gps)
+4. [Endpoints Utilisateurs, Profils, Rôles & KYC (`/v1/users/me`)](#4-endpoints-utilisateurs-profils-rôles--kyc-v1usersme)
+   - [4.1 Récupérer mon profil (`GET /v1/users/me`)](#41-récupérer-mon-profil)
+   - [4.2 Mettre à jour mon profil (`PUT /v1/users/me`)](#42-mettre-à-jour-mon-profil)
+   - [4.3 Téléverser ma photo de profil (`POST /v1/users/me/photo`)](#43-téléverser-ma-photo-de-profil)
+   - [4.4 Changer de rôle (`PUT /v1/users/me/role`)](#44-changer-de-rôle)
+   - [4.5 Soumettre les documents KYC (`POST /v1/users/me/kyc`)](#45-soumettre-les-documents-kyc)
+   - [4.6 Enregistrer un token push FCM/APNs (`PUT /v1/users/me/device`)](#46-enregistrer-un-token-push-fcmapns)
+5. [Structure des Tokens JWT & Objet `User`](#5-structure-des-tokens-jwt--objet-user)
+6. [Format Standardisé des Erreurs & Localisation (`fr` / `ar`)](#6-format-standardisé-des-erreurs--localisation-fr--ar)
+7. [Enveloppe de Pagination & Coordonnées GPS](#7-enveloppe-de-pagination--coordonnées-gps)
 
 ---
 
@@ -26,7 +33,7 @@
 ### URLs de base
 | Environnement | Base URL |
 | :--- | :--- |
-| **Développement local** | `http://localhost:8080/v1` *(supporte également `http://localhost:8080` sans `/v1` sur `/auth/*`)* |
+| **Développement local** | `http://localhost:8080/v1` *(supporte également `http://localhost:8080` sans `/v1` sur `/auth/*` et `/users/*`)* |
 | **Production** | `https://api.fonciermauritanie.mr/v1` |
 
 > **Attention dans Postman / Insomnia :** Veillez à ne pas laisser d'espace à la fin de l'URL (ex. `%20`).
@@ -202,7 +209,184 @@ Révoque immédiatement le `refresh_token` côté serveur.
 
 ---
 
-## 4. Structure des Tokens JWT & Objet `User`
+## 4. Endpoints Utilisateurs, Profils, Rôles & KYC (`/v1/users/me`)
+
+> **Authentification requise :** Tous les endpoints ci-dessous exigent le header `Authorization: Bearer <access_token>`.
+
+### 4.1 Récupérer mon profil
+
+Retourne le profil complet de l'utilisateur connecté (appelé au démarrage de l'application).
+
+* **Méthode & URL :** `GET /v1/users/me`
+* **Accès :** Authentifié (`Bearer <access_token>`)
+
+#### Réponse `200 OK`
+```json
+{
+  "id": "918429d3-3966-4846-a1a7-baa9a5375b96",
+  "telephone": "+22237123456",
+  "nom": "Diallo",
+  "prenom": "Aminata",
+  "email": "aminata@mail.mr",
+  "role": "particulier",
+  "photo_url": "http://localhost:8080/uploads/users/918429d3.../photo-uuid.jpg",
+  "nni": "1234567890",
+  "kyc_verifie": false,
+  "date_inscription": "2026-10-23T20:19:10Z",
+  "derniere_connexion": "2026-10-24T21:00:00Z",
+  "plan": "gratuit",
+  "langue": "fr"
+}
+```
+
+#### Exemple d'appel (`cURL`)
+```bash
+curl -X GET http://localhost:8080/v1/users/me \
+  -H "Authorization: Bearer <access_token>"
+```
+
+---
+
+### 4.2 Mettre à jour mon profil
+
+Met à jour tout ou partie des informations de profil de l'utilisateur connecté. Tous les champs sont optionnels.
+
+* **Méthode & URL :** `PUT /v1/users/me`
+* **Accès :** Authentifié (`Bearer <access_token>`)
+
+#### Corps de la requête (Request Body — champs partiels acceptés)
+```json
+{
+  "nom": "Diallo",
+  "prenom": "Aminata",
+  "email": "aminata@mail.mr",
+  "langue": "ar"
+}
+```
+> **Note :** Si l'`email` renseigné est déjà utilisé par un autre utilisateur, l'API retourne `409 CONFLICT`. Les valeurs autorisées pour `langue` sont `"fr"` et `"ar"`.
+
+#### Réponse `200 OK`
+Retourne l'objet `User` complet mis à jour.
+
+#### Exemple d'appel (`cURL`)
+```bash
+curl -X PUT http://localhost:8080/v1/users/me \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"nom": "Diallo", "prenom": "Aminata", "email": "aminata@mail.mr", "langue": "fr"}'
+```
+
+---
+
+### 4.3 Téléverser ma photo de profil
+
+Téléverse une photo de profil via `multipart/form-data`.
+
+* **Méthode & URL :** `POST /v1/users/me/photo`
+* **Content-Type :** `multipart/form-data`
+* **Champ attendu :** `photo` (fichier image `image/jpeg`, `image/png` ou `image/webp`, max **10 Mo**)
+
+#### Réponse `200 OK`
+```json
+{
+  "photo_url": "http://localhost:8080/uploads/users/918429d3-3966-4846-a1a7-baa9a5375b96/photo-3f9a12.jpg"
+}
+```
+
+#### Exemple d'appel (`cURL`)
+```bash
+curl -X POST http://localhost:8080/v1/users/me/photo \
+  -H "Authorization: Bearer <access_token>" \
+  -F "photo=@/chemin/vers/avatar.jpg"
+```
+
+---
+
+### 4.4 Changer de rôle
+
+Change le rôle actif de l'utilisateur connecté.
+
+* **Méthode & URL :** `PUT /v1/users/me/role`
+* **Accès :** Authentifié (`Bearer <access_token>`)
+* **Rôles autorisés :** `particulier`, `proprietaire`, `apporteur`, `agent_terrain`, `negociateur`, `verificateur`, `gestionnaire_locatif`
+* **Sécurité :** Le rôle `admin` ne peut être assigné que côté serveur. Toute tentative d'envoyer `{"role": "admin"}` retourne **`403 FORBIDDEN`**.
+
+#### Corps de la requête (Request Body)
+```json
+{
+  "role": "proprietaire"
+}
+```
+
+#### Réponse `200 OK`
+Retourne l'objet `User` complet mis à jour avec le nouveau rôle.
+
+#### Exemple d'appel (`cURL`)
+```bash
+curl -X PUT http://localhost:8080/v1/users/me/role \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"role": "proprietaire"}'
+```
+
+---
+
+### 4.5 Soumettre les documents KYC
+
+Soumet le Numéro National d'Identification (`nni`) ainsi que les 3 pièces justificatives (`recto`, `verso`, `selfie`) en `multipart/form-data`.
+
+* **Méthode & URL :** `POST /v1/users/me/kyc`
+* **Content-Type :** `multipart/form-data`
+* **Champs attendus :**
+  * `nni` *(texte)* : Numéro National d'Identification mauritanien à **10 chiffres** (`^[0-9]{10}$`)
+  * `recto` *(fichier)* : Photo ou PDF du recto de la pièce d'identité (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`, max 10 Mo)
+  * `verso` *(fichier)* : Photo ou PDF du verso de la pièce d'identité
+  * `selfie` *(fichier)* : Photo selfie de l'utilisateur (`image/jpeg`, `image/png`, `image/webp`)
+
+#### Réponse `200 OK`
+```json
+{
+  "kyc_verifie": false,
+  "message": "Documents soumis, verification en cours"
+}
+```
+
+#### Exemple d'appel (`cURL`)
+```bash
+curl -X POST http://localhost:8080/v1/users/me/kyc \
+  -H "Authorization: Bearer <access_token>" \
+  -F "nni=1234567890" \
+  -F "recto=@/chemin/vers/cni_recto.jpg" \
+  -F "verso=@/chemin/vers/cni_verso.jpg" \
+  -F "selfie=@/chemin/vers/selfie.jpg"
+```
+
+---
+
+### 4.6 Enregistrer un token push FCM/APNs
+
+Enregistre le jeton de notification push (`device_token`) de l'appareil mobile de l'utilisateur (sans doublon).
+
+* **Méthode & URL :** `PUT /v1/users/me/device`
+* **Accès :** Authentifié (`Bearer <access_token>`)
+
+#### Corps de la requête (Request Body)
+```json
+{
+  "device_token": "fcm-token-xyz-123456"
+}
+```
+
+#### Réponse `200 OK`
+```json
+{
+  "message": "Device token enregistré"
+}
+```
+
+---
+
+## 5. Structure des Tokens JWT & Objet `User`
 
 ### Claims contenus dans l'`access_token`
 Le jeton `access_token` peut être décodé côté frontend pour lire les informations de session :
@@ -223,7 +407,7 @@ Le jeton `access_token` peut être décodé côté frontend pour lire les inform
 
 ---
 
-## 5. Format Standardisé des Erreurs & Localisation (`fr` / `ar`)
+## 6. Format Standardisé des Erreurs & Localisation (`fr` / `ar`)
 
 Toutes les erreurs retournées par l'API respectent la structure unique suivante :
 
@@ -244,7 +428,7 @@ Toutes les erreurs retournées par l'API respectent la structure unique suivante
 | :---: | :--- | :--- |
 | `400` | `VALIDATION_ERROR` | Champ manquant, format invalide (`details` contient la liste des erreurs par champ en `snake_case`) ou JSON mal formé |
 | `401` | `UNAUTHORIZED` | OTP invalide/expiré, `access_token` manquant/expiré, ou `refresh_token` déjà consommé |
-| `403` | `FORBIDDEN` | Compte suspendu ou rôle insuffisant pour accéder à la ressource |
+| `403` | `FORBIDDEN` | Compte suspendu ou rôle insuffisant pour accéder à la ressource (ex. tentative d'auto-attribution du rôle `admin`) |
 | `404` | `NOT_FOUND` | URL ou ressource inexistante |
 | `409` | `CONFLICT` | Doublon (ex. numéro ou email déjà utilisé) |
 | `413` | `FILE_TOO_LARGE` | Fichier téléversé supérieur à 10 Mo |
@@ -253,7 +437,7 @@ Toutes les erreurs retournées par l'API respectent la structure unique suivante
 
 ---
 
-## 6. Enveloppe de Pagination & Coordonnées GPS
+## 7. Enveloppe de Pagination & Coordonnées GPS
 
 Pour toutes les routes paginées, la réponse suit ce contrat :
 ```json
