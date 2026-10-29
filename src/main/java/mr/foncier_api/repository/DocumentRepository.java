@@ -11,4 +11,6 @@ import java.util.UUID;
 public interface DocumentRepository extends JpaRepository<Document, UUID> {
 
     List<Document> findByUtilisateurId(UUID utilisateurId);
+
+    List<Document> findByBienIdAndEstArchiveFalseOrderByDeposeLeDesc(UUID bienId);
 }

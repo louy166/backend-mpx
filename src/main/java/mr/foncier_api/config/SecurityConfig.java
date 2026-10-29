@@ -7,6 +7,7 @@ import mr.foncier_api.repository.UtilisateurRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -28,7 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * Configuration de sécurité stateless JWT + CORS (Contrat API §1, §2, §12 & Checklist #1).
+ * Configuration de sécurité stateless JWT + CORS (Contrat API §1, §2, §4, §12 & Checklist #1).
  */
 @Configuration
 @EnableWebSecurity
@@ -69,15 +70,23 @@ public class SecurityConfig {
                                 "/auth/**",
                                 "/uploads/users/**",
                                 "/uploads/properties/**",
-                                "/v1/properties",
-                                "/v1/properties/featured",
-                                "/v1/properties/nearby",
-                                "/v1/properties/*",
-                                "/v1/plans",
                                 "/api/docs/**",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/error"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/v1/properties",
+                                "/v1/properties/featured",
+                                "/v1/properties/nearby",
+                                "/v1/properties/*",
+                                "/properties",
+                                "/properties/featured",
+                                "/properties/nearby",
+                                "/properties/*",
+                                "/v1/plans",
+                                "/plans"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

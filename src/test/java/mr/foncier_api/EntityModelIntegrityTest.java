@@ -120,7 +120,7 @@ class EntityModelIntegrityTest {
         Point loc = gf.createPoint(new Coordinate(-15.97, 18.09));
 
         Bien brouillonFrontend = Bien.builder()
-                .reference("FM-2026-00099")
+                .reference("FM-2099-99998")
                 .titre("Villa 4 chambres Tevragh Zeina")
                 .descriptionFr("Belle villa spacieuse")
                 .type(TypeBien.maison)
@@ -291,7 +291,7 @@ class EntityModelIntegrityTest {
         entityManager.persist(proprietaire);
 
         Bien bien = Bien.builder()
-                .reference("FM-2026-00001")
+                .reference("FM-2099-99999")
                 .type(TypeBien.villa)
                 .transaction(TypeTransactionBien.vente)
                 .titre("Villa moderne Ilot K")

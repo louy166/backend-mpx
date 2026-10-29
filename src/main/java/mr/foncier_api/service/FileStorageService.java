@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -28,7 +27,9 @@ import java.util.UUID;
 @Service
 public class FileStorageService {
 
-    private static final long MAX_FILE_SIZE_BYTES = 10L * 1024L * 1024L; // 10 Mo
+    public static final long MAX_DEFAULT_FILE_SIZE_BYTES = 10L * 1024L * 1024L; // 10 Mo
+    public static final long MAX_PROPERTY_PHOTO_SIZE_BYTES = 5L * 1024L * 1024L; // 5 Mo (Contrat API §5)
+
     private static final Set<String> IMAGE_MIME_TYPES = Set.of(
             "image/jpeg",
             "image/jpg",
@@ -65,18 +66,23 @@ public class FileStorageService {
     }
 
     public StoredFileResult storeImage(MultipartFile file, String subFolder, String fieldName) {
-        return storeFile(file, subFolder, fieldName, IMAGE_MIME_TYPES);
+        return storeFile(file, subFolder, fieldName, IMAGE_MIME_TYPES, MAX_DEFAULT_FILE_SIZE_BYTES);
+    }
+
+    public StoredFileResult storePropertyPhoto(MultipartFile file, String subFolder, String fieldName) {
+        return storeFile(file, subFolder, fieldName, IMAGE_MIME_TYPES, MAX_PROPERTY_PHOTO_SIZE_BYTES);
     }
 
     public StoredFileResult storeKycDocument(MultipartFile file, String subFolder, String fieldName) {
-        return storeFile(file, subFolder, fieldName, KYC_MIME_TYPES);
+        return storeFile(file, subFolder, fieldName, KYC_MIME_TYPES, MAX_DEFAULT_FILE_SIZE_BYTES);
     }
 
     private StoredFileResult storeFile(
             MultipartFile file,
             String subFolder,
             String fieldName,
-            Set<String> allowedMimeTypes
+            Set<String> allowedMimeTypes,
+            long maxFileSizeBytes
     ) {
         if (file == null || file.isEmpty()) {
             throw new BusinessException(
@@ -87,11 +93,12 @@ public class FileStorageService {
             );
         }
 
-        if (file.getSize() > MAX_FILE_SIZE_BYTES) {
+        if (file.getSize() > maxFileSizeBytes) {
+            long maxMb = maxFileSizeBytes / (1024L * 1024L);
             throw new BusinessException(
                     ErrorCode.FILE_TOO_LARGE,
-                    "La taille du fichier dépasse la limite maximale autorisée (10 Mo)",
-                    "حجم الملف يتجاوز الحد الأقصى المسموح به (10 ميجابايت)"
+                    "La taille du fichier dépasse la limite maximale autorisée (" + maxMb + " Mo)",
+                    "حجم الملف يتجاوز الحد الأقصى المسموح به (" + maxMb + " ميجابايت)"
             );
         }
 

@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -50,6 +51,25 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(ErrorCode.VALIDATION_ERROR.getHttpStatus())
                 .body(new ApiErrorResponse(ErrorCode.VALIDATION_ERROR.name(), mainMessage, details));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request
+    ) {
+        boolean isArabic = isArabic(request);
+        String paramName = toSnakeCase(ex.getName());
+        String msg = isArabic
+                ? "تنسيق غير صالح للمعلمة '" + paramName + "'"
+                : "Format invalide pour le paramètre '" + paramName + "'";
+        return ResponseEntity
+                .status(ErrorCode.VALIDATION_ERROR.getHttpStatus())
+                .body(new ApiErrorResponse(
+                        ErrorCode.VALIDATION_ERROR.name(),
+                        msg,
+                        Map.of(paramName, List.of("Format invalide"))
+                ));
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
