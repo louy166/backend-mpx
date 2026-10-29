@@ -2,7 +2,8 @@
 
 > **Version de l'API :** `v1`  
 > **Stack Backend :** Java 17 · Spring Boot · PostgreSQL 17 / PostGIS 3.5 · Spring Security JWT  
-> **Destinataires :** Équipes Frontend (React Native & Angular) et Backend
+> **Destinataires :** Équipes Frontend (React Native & Angular) et Backend  
+> **Prérequis Base de Données (PostgreSQL / PostGIS / Requêtes SQL) :** voir [DATABASE_SETUP.md](./DATABASE_SETUP.md)
 
 ---
 
