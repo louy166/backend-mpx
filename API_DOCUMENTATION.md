@@ -34,9 +34,22 @@
    - [5.8 Modérer / Publier le statut d'un bien (`PATCH /v1/properties/:id/status`)](#58-modérer--publier-le-statut-dun-bien)
    - [5.9 Lister mes biens (`GET /v1/users/me/properties`)](#59-lister-mes-biens)
    - [5.10 Gérer mes favoris (`POST`, `DELETE`, `GET /v1/users/me/favorites`)](#510-gérer-mes-favoris)
-6. [Structure des Tokens JWT & Objet `User`](#6-structure-des-tokens-jwt--objet-user)
-7. [Format Standardisé des Erreurs & Localisation (`fr` / `ar`)](#7-format-standardisé-des-erreurs--localisation-fr--ar)
-8. [Enveloppe de Pagination & Coordonnées GPS](#8-enveloppe-de-pagination--coordonnées-gps)
+   - [5.11 Téléverser un document foncier (`POST /v1/properties/:id/documents`)](#511-téléverser-un-document-foncier)
+6. [Endpoints Déverrouillages des Coordonnées (`/v1/properties/:id/unlock` & `/v1/users/me/unlocks`)](#6-endpoints-déverrouillages-des-coordonnées)
+   - [6.1 Déverrouiller les coordonnées d'un bien (`POST /v1/properties/:id/unlock`)](#61-déverrouiller-les-coordonnées-dun-bien)
+   - [6.2 Historique de mes déverrouillages (`GET /v1/users/me/unlocks`)](#62-historique-de-mes-déverrouillages)
+7. [Endpoints Notifications In-App (`/v1/notifications`)](#7-endpoints-notifications-in-app-v1notifications)
+   - [7.1 Lister mes notifications (`GET /v1/notifications`)](#71-lister-mes-notifications)
+   - [7.2 Marquer une notification comme lue (`PATCH /v1/notifications/:id/read`)](#72-marquer-une-notification-comme-lue)
+   - [7.3 Tout marquer comme lu (`POST /v1/notifications/read-all`)](#73-tout-marquer-comme-lu)
+8. [Endpoints Abonnements, Plans & Factures (`/v1/plans`, `/v1/subscriptions` & `/v1/users/me`)](#8-endpoints-abonnements-plans--factures)
+   - [8.1 Liste publique des plans (`GET /v1/plans`)](#81-liste-publique-des-plans)
+   - [8.2 Souscrire à un plan (`POST /v1/subscriptions`)](#82-souscrire-à-un-plan)
+   - [8.3 Consulter mon abonnement actif (`GET /v1/users/me/subscription`)](#83-consulter-mon-abonnement-actif)
+   - [8.4 Historique de mes factures (`GET /v1/users/me/invoices`)](#84-historique-de-mes-factures)
+9. [Structure des Tokens JWT & Objet `User`](#9-structure-des-tokens-jwt--objet-user)
+10. [Format Standardisé des Erreurs & Localisation (`fr` / `ar`)](#10-format-standardisé-des-erreurs--localisation-fr--ar)
+11. [Enveloppe de Pagination & Coordonnées GPS](#11-enveloppe-de-pagination--coordonnées-gps)
 
 ---
 
@@ -545,7 +558,251 @@ curl -X GET "http://localhost:8080/v1/users/me/properties?status=brouillon" \
 
 ---
 
-## 6. Structure des Tokens JWT & Objet `User`
+### 5.11 Téléverser un document foncier
+
+Permet au propriétaire d'un bien (ou à un `admin`) de déposer un justificatif juridique ou technique scellé par empreinte `SHA-256`.
+
+* **Méthode & URL :** `POST /v1/properties/:id/documents` *(alias : `/properties/:id/documents`)*
+* **Accès :** Authentifié — Propriétaire du bien ou `admin` (`403 FORBIDDEN` sinon)
+* **Content-Type :** `multipart/form-data`
+* **Champs attendus :**
+  * `type` *(obligatoire)* : `titre_foncier`, `acte_vente`, `permis_construire`, `photo`, `plan`, ou `autre`
+  * `file` *(obligatoire)* : fichier PDF, JPEG, PNG ou WebP (**10 Mo maximum** — `413 FILE_TOO_LARGE` au-delà)
+
+```bash
+curl -X POST "http://localhost:8080/v1/properties/<bien_id>/documents" \
+  -H "Authorization: Bearer <access_token>" \
+  -F "type=titre_foncier" \
+  -F "file=@titre_foncier.pdf"
+```
+
+#### Réponse `201 Created`
+```json
+{
+  "id": "b7a12f10-81c9-4e1a-91d4-22449f1a09bc",
+  "bien_id": "550e8400-e29b-41d4-a716-446655440000",
+  "type": "titre_foncier",
+  "nom_fichier": "titre_foncier.pdf",
+  "url": "http://localhost:8080/uploads/properties/550e8400-e29b-41d4-a716-446655440000/documents/titre_foncier-uuid.pdf",
+  "taille_octets": 245000,
+  "date_upload": "2026-10-30T20:30:00Z",
+  "verifie": false
+}
+```
+> **Confidentialité (`GET /v1/properties/:id`) :** Pour les pièces juridiques restreintes (`titre_foncier`, `acte_vente`, `permis_construire`, `autre`), `url` vaut `null` tant que le visiteur n'a pas déverrouillé le bien (`POST /v1/properties/:id/unlock`), tandis que `type`, `nom_fichier` et `verifie` restent affichés.
+
+---
+
+## 6. Endpoints Déverrouillages des Coordonnées
+
+### 6.1 Déverrouiller les coordonnées d'un bien
+
+Dévoile le téléphone et l'email du propriétaire d'un bien publié, lève le floutage GPS (`N3`) sur `GET /v1/properties/:id`, et notifie le propriétaire in-app.
+
+* **Méthode & URL :** `POST /v1/properties/:id/unlock` *(alias : `/properties/:id/unlock`)*
+* **Accès :** Authentifié (`Bearer <access_token>`)
+* **Règles tarifaires & Idempotence :**
+  1. Si le bien a **déjà été déverrouillé** par cet utilisateur (ou s'il en est le propriétaire) : appel idempotent gratuit (`"prix_paye": 0`).
+  2. Si l'utilisateur dispose d'un **abonnement actif** avec quota disponible (`deverrouillages_inclus = -1` ou `deverrouillages_utilises < deverrouillages_inclus`) : consomme 1 unité du quota (`"prix_paye": 0`).
+  3. Sinon : facturation unitaire à l'acte (**`500` MRU** par défaut) avec génération automatique d'une facture `FAC-AAAA-NNNNN`.
+
+```bash
+curl -X POST "http://localhost:8080/v1/properties/<bien_id>/unlock" \
+  -H "Authorization: Bearer <access_token>"
+```
+
+#### Réponse `200 OK`
+```json
+{
+  "telephone_proprietaire": "+22237000000",
+  "email_proprietaire": "proprio@mail.mr",
+  "prix_paye": 500
+}
+```
+
+---
+
+### 6.2 Historique de mes déverrouillages
+
+* **Méthode & URL :** `GET /v1/users/me/unlocks?page=1&per_page=20` *(alias : `/users/me/unlocks`)*
+* **Accès :** Authentifié (`Bearer <access_token>`)
+
+#### Réponse `200 OK`
+```json
+{
+  "data": [
+    {
+      "id": "e1d2c3b4-0000-4000-8000-000000000001",
+      "bien_id": "550e8400-e29b-41d4-a716-446655440000",
+      "bien_titre": "Villa moderne R+1 avec piscine à Tevragh Zeina",
+      "bien_ville": "Nouakchott",
+      "bien_quartier": "Tevragh Zeina",
+      "telephone_proprietaire": "+22237000000",
+      "email_proprietaire": "proprio@mail.mr",
+      "prix_paye": 500,
+      "date_deverrouillage": "2026-10-30T20:32:00Z"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "per_page": 20,
+  "total_pages": 1
+}
+```
+
+---
+
+## 7. Endpoints Notifications In-App (`/v1/notifications`)
+
+### 7.1 Lister mes notifications
+
+* **Méthode & URL :** `GET /v1/notifications?lu=false&page=1&per_page=20` *(alias : `/notifications`)*
+* **Accès :** Authentifié (`Bearer <access_token>`)
+* **Paramètres optionnels :** `lu` (`true` ou `false`), `page` (défaut `1`), `per_page` (défaut `20`).
+
+```json
+{
+  "data": [
+    {
+      "id": "7f9a8b12-1111-4222-9333-444455556666",
+      "titre": "Coordonnées déverrouillées",
+      "message": "Un acheteur intéressé a déverrouillé les coordonnées de votre bien « Villa moderne R+1 ».",
+      "type": "deverrouillage",
+      "lu": false,
+      "lu_le": null,
+      "metadata": {
+        "bien_id": "550e8400-e29b-41d4-a716-446655440000",
+        "bien_reference": "FM-2026-00001"
+      },
+      "date_creation": "2026-10-30T20:32:00Z"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "per_page": 20,
+  "total_pages": 1
+}
+```
+
+---
+
+### 7.2 Marquer une notification comme lue
+
+* **Méthode & URL :** `PATCH /v1/notifications/:id/read` *(alias : `/notifications/:id/read`)*
+* **Accès :** Authentifié — Destinataire de la notification uniquement (`404 NOT_FOUND` sinon)
+* **Réponse `200 OK` :** Objet `Notification` mis à jour avec `"lu": true` et `"lu_le"` renseigné.
+
+---
+
+### 7.3 Tout marquer comme lu
+
+* **Méthode & URL :** `POST /v1/notifications/read-all` *(alias : `/notifications/read-all`)*
+* **Accès :** Authentifié (`Bearer <access_token>`)
+
+```json
+{
+  "message": "Toutes les notifications ont été marquées comme lues",
+  "updated_count": 3
+}
+```
+
+---
+
+## 8. Endpoints Abonnements, Plans & Factures
+
+### 8.1 Liste publique des plans
+
+* **Méthode & URL :** `GET /v1/plans` *(alias : `/plans`)*
+* **Accès :** Public (aucun token requis)
+* **Note sur les quotas :** `-1` signifie **illimité**. Le plafond `limite_annonces` est contrôlé automatiquement lors de `POST /v1/properties`.
+
+```json
+[
+  { "id": "gratuit", "nom": "Gratuit", "prix": 0, "limite_annonces": 2, "deverrouillages_inclus": 0 },
+  { "id": "basic", "nom": "Starter", "prix": 5000, "limite_annonces": 10, "deverrouillages_inclus": 5 },
+  { "id": "premium", "nom": "Pro", "prix": 15000, "limite_annonces": 50, "deverrouillages_inclus": 30 },
+  { "id": "vip", "nom": "VIP", "prix": 50000, "limite_annonces": -1, "deverrouillages_inclus": -1 }
+]
+```
+
+---
+
+### 8.2 Souscrire à un plan
+
+Active immédiatement le plan choisi pour 12 mois (sans reconduction tacite automatique), met à jour `user.plan`, génère la facture correspondante (`FAC-AAAA-NNNNN`) et envoie une notification in-app.
+
+* **Méthode & URL :** `POST /v1/subscriptions` *(alias : `/subscriptions`)*
+* **Accès :** Authentifié (`Bearer <access_token>`)
+* **Méthodes de paiement acceptées :** `mobile_money` (Sedad / Masrvi / Bankily — requiert `numero_paiement` au format `+222XXXXXXXX`) ou `carte_bancaire`.
+
+```json
+{
+  "plan_id": "premium",
+  "methode_paiement": "mobile_money",
+  "numero_paiement": "+22237123456"
+}
+```
+
+#### Réponse `201 Created`
+```json
+{
+  "id": "a0b1c2d3-4444-4555-8666-777788889999",
+  "plan_id": "premium",
+  "plan_nom": "Pro",
+  "statut": "actif",
+  "prix": 15000,
+  "limite_annonces": 50,
+  "deverrouillages_inclus": 30,
+  "deverrouillages_utilises": 0,
+  "deverrouillages_restants": 30,
+  "methode_paiement": "mobile_money",
+  "numero_paiement": "+22237123456",
+  "date_debut": "2026-10-30",
+  "date_fin": "2027-10-30"
+}
+```
+
+---
+
+### 8.3 Consulter mon abonnement actif
+
+* **Méthode & URL :** `GET /v1/users/me/subscription` *(alias : `/users/me/subscription`)*
+* **Accès :** Authentifié (`Bearer <access_token>`)
+* **Comportement :** Retourne l'abonnement actif courant (ou le résumé par défaut du plan `gratuit` si aucune souscription payante n'a encore été effectuée).
+
+---
+
+### 8.4 Historique de mes factures
+
+Retourne l'historique paginé des factures d'abonnement et de déverrouillage à l'acte de l'utilisateur connecté.
+
+* **Méthode & URL :** `GET /v1/users/me/invoices?page=1&per_page=20` *(alias : `/users/me/invoices`)*
+* **Accès :** Authentifié (`Bearer <access_token>`)
+
+```json
+{
+  "data": [
+    {
+      "id": "f9e8d7c6-1234-4567-89ab-cdef01234567",
+      "reference": "FAC-2026-00001",
+      "type": "abonnement",
+      "montant": 15000,
+      "devise": "MRU",
+      "statut": "paye",
+      "bien_id": null,
+      "date_creation": "2026-10-30T20:35:00Z"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "per_page": 20,
+  "total_pages": 1
+}
+```
+
+---
+
+## 9. Structure des Tokens JWT & Objet `User`
 
 ### Claims contenus dans l'`access_token`
 ```json
@@ -564,11 +821,12 @@ curl -X GET "http://localhost:8080/v1/users/me/properties?status=brouillon" \
 * **`PropertyType` :** `terrain`, `maison`, `appartement`, `bureau`, `commercial`, `autre`
 * **`PropertyStatus` :** `brouillon`, `soumis`, `en_verification`, `verifie`, `rejete`, `publie`, `archive`
 * **`TransactionType` :** `vente`, `location`, `colocation`
+* **`DocumentType` :** `titre_foncier`, `acte_vente`, `permis_construire`, `photo`, `plan`, `autre`
 * **`SubscriptionPlan` :** `gratuit`, `basic`, `premium`, `vip`
 
 ---
 
-## 7. Format Standardisé des Erreurs & Localisation (`fr` / `ar`)
+## 10. Format Standardisé des Erreurs & Localisation (`fr` / `ar`)
 
 ```json
 {
@@ -586,7 +844,7 @@ curl -X GET "http://localhost:8080/v1/users/me/properties?status=brouillon" \
 | :---: | :--- | :--- |
 | `400` | `VALIDATION_ERROR` | Champ manquant, format invalide (`details` par champ en `snake_case`) ou JSON mal formé |
 | `401` | `UNAUTHORIZED` | OTP invalide/expiré, `access_token` manquant/expiré, ou `refresh_token` déjà consommé |
-| `403` | `FORBIDDEN` | Compte suspendu, tentative de modifier le bien d'un tiers, ou rôle insuffisant |
+| `403` | `FORBIDDEN` | Compte suspendu, tentative de modifier le bien d'un tiers, plafond d'annonces atteint, ou rôle insuffisant |
 | `404` | `NOT_FOUND` | URL ou ressource inexistante (ou bien non publié appartenant à un tiers) |
 | `409` | `CONFLICT` | Doublon (ex. numéro ou email déjà utilisé) |
 | `413` | `FILE_TOO_LARGE` | Fichier supérieur à la taille maximale autorisée (5 Mo par photo de bien, 10 Mo pour documents/KYC) |
@@ -595,7 +853,7 @@ curl -X GET "http://localhost:8080/v1/users/me/properties?status=brouillon" \
 
 ---
 
-## 8. Enveloppe de Pagination & Coordonnées GPS
+## 11. Enveloppe de Pagination & Coordonnées GPS
 
 ```json
 {

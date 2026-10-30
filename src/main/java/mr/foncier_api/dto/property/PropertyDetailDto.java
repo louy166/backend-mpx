@@ -11,10 +11,11 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Détail complet d'un bien retourné par GET /v1/properties/:id, POST /v1/properties et PUT /v1/properties/:id
- * (Contrat API §4).
+ * (Contrat API §4 & §5).
  */
 public record PropertyDetailDto(
         @JsonProperty("id") UUID id,
@@ -50,7 +51,8 @@ public record PropertyDetailDto(
             Bien bien,
             boolean exposeExactLocation,
             boolean estFavori,
-            List<Document> docs
+            List<Document> docs,
+            Function<Document, String> documentUrlResolver
     ) {
         Point pointToExpose = exposeExactLocation && bien.getPositionExacte() != null
                 ? bien.getPositionExacte()
@@ -61,7 +63,12 @@ public record PropertyDetailDto(
                 : List.of();
 
         List<PropertyDocumentDto> docDtos = docs != null
-                ? docs.stream().map(PropertyDocumentDto::fromEntity).toList()
+                ? docs.stream()
+                        .map(d -> PropertyDocumentDto.fromEntity(
+                                d,
+                                documentUrlResolver != null ? documentUrlResolver.apply(d) : null
+                        ))
+                        .toList()
                 : List.of();
 
         return new PropertyDetailDto(

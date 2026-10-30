@@ -77,6 +77,18 @@ public class FileStorageService {
         return storeFile(file, subFolder, fieldName, KYC_MIME_TYPES, MAX_DEFAULT_FILE_SIZE_BYTES);
     }
 
+    public StoredFileResult storePropertyDocument(MultipartFile file, String subFolder, String fieldName) {
+        return storeFile(file, subFolder, fieldName, KYC_MIME_TYPES, MAX_DEFAULT_FILE_SIZE_BYTES);
+    }
+
+    public String buildPublicUrl(String storageKey) {
+        if (storageKey == null || storageKey.isBlank()) {
+            return null;
+        }
+        String normalized = storageKey.replace('\\', '/').replaceAll("^/+", "");
+        return publicBaseUrl + "/uploads/" + normalized;
+    }
+
     private StoredFileResult storeFile(
             MultipartFile file,
             String subFolder,

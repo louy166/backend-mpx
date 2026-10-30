@@ -32,12 +32,18 @@ public interface BienRepository extends JpaRepository<Bien, UUID>, BienRepositor
 
     long countByStatutAndEstArchiveFalse(StatutBien statut);
 
+    long countByProprietaireIdAndEstArchiveFalse(UUID proprietaireId);
+
     @Query(value = "SELECT nextval('public.seq_bien_reference')", nativeQuery = true)
     Long getNextReferenceSequenceValue();
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Bien b SET b.vues = b.vues + 1 WHERE b.id = :id")
     void incrementVues(@Param("id") UUID id);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Bien b SET b.deverrouillages = b.deverrouillages + 1 WHERE b.id = :id")
+    void incrementDeverrouillages(@Param("id") UUID id);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Bien b SET b.favoris = b.favoris + 1 WHERE b.id = :id")

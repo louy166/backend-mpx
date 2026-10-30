@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import mr.foncier_api.dto.common.PageResponse;
 import mr.foncier_api.dto.property.CreatePropertyRequestDto;
 import mr.foncier_api.dto.property.PropertyDetailDto;
+import mr.foncier_api.dto.property.PropertyDocumentDto;
 import mr.foncier_api.dto.property.PropertyPhotosResponseDto;
 import mr.foncier_api.dto.property.PropertySearchCriteria;
 import mr.foncier_api.dto.property.PropertySummaryDto;
@@ -13,8 +14,11 @@ import mr.foncier_api.dto.property.UpdatePropertyStatusRequestDto;
 import mr.foncier_api.entity.Bien;
 import mr.foncier_api.entity.Document;
 import mr.foncier_api.entity.Utilisateur;
+import mr.foncier_api.enums.CategorieDocument;
+import mr.foncier_api.enums.NiveauConfidentialite;
 import mr.foncier_api.enums.NiveauDeverrouillage;
 import mr.foncier_api.enums.StatutBien;
+import mr.foncier_api.enums.StatutVerificationDocument;
 import mr.foncier_api.enums.TypeBien;
 import mr.foncier_api.enums.TypeTransactionBien;
 import mr.foncier_api.exception.BusinessException;
@@ -45,8 +49,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Service métier pour les Biens immobiliers, la recherche géospatiale PostGIS et l'upload de photos
- * (Contrat API §4, §5, EX-002, EX-030, EX-031, EX-033, EX-036).
+ * Service métier pour les Biens immobiliers, la recherche géospatiale PostGIS et l'upload de documents/photos
+ * (Contrat API §4, §5, §10, EX-002, EX-030, EX-031, EX-033, EX-036, EX-120).
  */
 @Slf4j
 @Service
@@ -72,6 +76,14 @@ public class PropertyService {
             StatutBien.soumis,
             StatutBien.archive
     );
+    private static final Set<String> CONTRACT_DOCUMENT_TYPES = Set.of(
+            "titre_foncier",
+            "acte_vente",
+            "permis_construire",
+            "photo",
+            "plan",
+            "autre"
+    );
 
     private final BienRepository bienRepository;
     private final UtilisateurRepository utilisateurRepository;
@@ -79,6 +91,7 @@ public class PropertyService {
     private final DocumentRepository documentRepository;
     private final DeverrouillageRepository deverrouillageRepository;
     private final FileStorageService fileStorageService;
+    private final BillingService billingService;
 
     @Transactional(readOnly = true)
     public PageResponse<PropertySummaryDto> searchPublicCatalog(
@@ -163,12 +176,33 @@ public class PropertyService {
         boolean estFavori = callerId != null && favoriRepository.existsByUtilisateurIdAndBienId(callerId, propertyId);
         List<Document> docs = documentRepository.findByBienIdAndEstArchiveFalseOrderByDeposeLeDesc(propertyId);
 
-        return PropertyDetailDto.fromEntity(refreshed, exposeExact, estFavori, docs);
+        return PropertyDetailDto.fromEntity(
+                refreshed,
+                exposeExact,
+                estFavori,
+                docs,
+                doc -> resolveDocumentUrl(doc, exposeExact)
+        );
     }
 
     @Transactional
     public PropertyDetailDto createProperty(UUID callerId, String callerRole, CreatePropertyRequestDto dto) {
         Utilisateur owner = getActiveUserOrThrow(callerId);
+        boolean isBackoffice = callerRole != null && PRIVILEGED_BACKOFFICE_ROLES.contains(callerRole.toLowerCase());
+
+        if (!isBackoffice) {
+            int limit = billingService.resolveEffectiveListingLimit(owner);
+            if (limit != -1) {
+                long currentCount = bienRepository.countByProprietaireIdAndEstArchiveFalse(owner.getId());
+                if (currentCount >= limit) {
+                    throw new BusinessException(
+                            ErrorCode.FORBIDDEN,
+                            "Limite d'annonces atteinte pour votre plan actuel (" + limit + " annonces max). Veuillez souscrire à un plan supérieur.",
+                            "تم الوصول إلى الحد الأقصى للإعلانات في خطتك الحالية"
+                    );
+                }
+            }
+        }
 
         TypeBien typeBien = parseTypeBien(dto.type());
         TypeTransactionBien transaction = parseTransaction(dto.transaction());
@@ -218,7 +252,7 @@ public class PropertyService {
                 .build();
 
         Bien saved = bienRepository.save(bien);
-        return PropertyDetailDto.fromEntity(saved, true, false, List.of());
+        return PropertyDetailDto.fromEntity(saved, true, false, List.of(), doc -> resolveDocumentUrl(doc, true));
     }
 
     @Transactional
@@ -304,7 +338,49 @@ public class PropertyService {
         Bien saved = bienRepository.save(bien);
         boolean estFavori = favoriRepository.existsByUtilisateurIdAndBienId(callerId, propertyId);
         List<Document> docs = documentRepository.findByBienIdAndEstArchiveFalseOrderByDeposeLeDesc(propertyId);
-        return PropertyDetailDto.fromEntity(saved, true, estFavori, docs);
+        return PropertyDetailDto.fromEntity(saved, true, estFavori, docs, doc -> resolveDocumentUrl(doc, true));
+    }
+
+    @Transactional
+    public PropertyDocumentDto uploadPropertyDocument(
+            UUID propertyId,
+            UUID callerId,
+            String callerRole,
+            String rawType,
+            MultipartFile file
+    ) {
+        getActiveUserOrThrow(callerId);
+        Bien bien = getBienOrThrow(propertyId);
+        ensureOwnerOrAdmin(bien, callerId, callerRole);
+
+        CategorieDocument categorie = parseContractDocumentType(rawType);
+        String subFolder = "properties/" + propertyId + "/documents";
+        FileStorageService.StoredFileResult stored = fileStorageService.storePropertyDocument(
+                file,
+                subFolder,
+                categorie.name()
+        );
+
+        NiveauConfidentialite confidentialite = (categorie == CategorieDocument.photo || categorie == CategorieDocument.plan)
+                ? NiveauConfidentialite.PUBLIC
+                : NiveauConfidentialite.RESTREINT;
+
+        Document doc = Document.builder()
+                .bienId(propertyId)
+                .categorie(categorie)
+                .nomFichier(stored.originalFilename())
+                .mime(stored.contentType())
+                .taille(stored.size())
+                .cleStockage(stored.storageKey())
+                .empreinteSha256(stored.sha256())
+                .statutVerification(StatutVerificationDocument.depose)
+                .confidentialite(confidentialite)
+                .deposePar(callerId)
+                .deposeLe(Instant.now())
+                .build();
+
+        Document savedDoc = documentRepository.save(doc);
+        return PropertyDocumentDto.fromEntity(savedDoc, stored.publicUrl());
     }
 
     @Transactional
@@ -415,7 +491,7 @@ public class PropertyService {
         boolean estFavori = favoriRepository.existsByUtilisateurIdAndBienId(callerId, propertyId);
         List<Document> docs = documentRepository.findByBienIdAndEstArchiveFalseOrderByDeposeLeDesc(propertyId);
 
-        return PropertyDetailDto.fromEntity(saved, true, estFavori, docs);
+        return PropertyDetailDto.fromEntity(saved, true, estFavori, docs, doc -> resolveDocumentUrl(doc, true));
     }
 
     @Transactional(readOnly = true)
@@ -451,6 +527,37 @@ public class PropertyService {
                 b -> PropertySummaryDto.fromEntity(b, true, favIds.contains(b.getId()), null)
         );
         return PageResponse.from(dtoPage);
+    }
+
+    private String resolveDocumentUrl(Document doc, boolean exposeRestricted) {
+        if (doc == null) {
+            return null;
+        }
+        if (exposeRestricted || doc.getConfidentialite() == NiveauConfidentialite.PUBLIC) {
+            return fileStorageService.buildPublicUrl(doc.getCleStockage());
+        }
+        return null;
+    }
+
+    private CategorieDocument parseContractDocumentType(String rawType) {
+        if (rawType == null || rawType.isBlank()) {
+            throw new BusinessException(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Le champ 'type' est requis",
+                    "الحقل 'type' مطلوب",
+                    Map.of("type", List.of("Valeurs acceptées: titre_foncier, acte_vente, permis_construire, photo, plan, autre"))
+            );
+        }
+        String normalized = rawType.trim().toLowerCase();
+        if (!CONTRACT_DOCUMENT_TYPES.contains(normalized)) {
+            throw new BusinessException(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Type de document invalide : " + rawType,
+                    "نوع المستند غير صالح",
+                    Map.of("type", List.of("Valeurs acceptées: titre_foncier, acte_vente, permis_construire, photo, plan, autre"))
+            );
+        }
+        return CategorieDocument.valueOf(normalized);
     }
 
     private void validateSearchCriteria(PropertySearchCriteria criteria) {

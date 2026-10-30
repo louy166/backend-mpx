@@ -2,16 +2,21 @@ package mr.foncier_api.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import mr.foncier_api.dto.billing.InvoiceDto;
+import mr.foncier_api.dto.billing.SubscriptionDto;
 import mr.foncier_api.dto.common.PageResponse;
 import mr.foncier_api.dto.property.PropertySummaryDto;
+import mr.foncier_api.dto.unlock.UnlockHistoryItemDto;
 import mr.foncier_api.dto.user.DeviceTokenRequestDto;
 import mr.foncier_api.dto.user.KycSubmissionResponseDto;
 import mr.foncier_api.dto.user.PhotoUploadResponseDto;
 import mr.foncier_api.dto.user.UpdateProfileRequestDto;
 import mr.foncier_api.dto.user.UpdateRoleRequestDto;
 import mr.foncier_api.dto.user.UserDto;
+import mr.foncier_api.service.BillingService;
 import mr.foncier_api.service.FavoriteService;
 import mr.foncier_api.service.PropertyService;
+import mr.foncier_api.service.UnlockService;
 import mr.foncier_api.service.UserService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -31,8 +36,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Contrôleur Utilisateurs, Profils, Rôles, KYC, Mes Biens, Favoris & Push Device Tokens
- * (Contrat API §3, §4 & §9).
+ * Contrôleur Utilisateurs, Profils, Rôles, KYC, Mes Biens, Favoris, Déverrouillages, Abonnement, Factures & Push Tokens
+ * (Contrat API §3, §4, §8, §9 & §10).
  * Supporte à la fois /v1/users/* et /users/* pour faciliter l'intégration frontend.
  */
 @RestController
@@ -43,6 +48,8 @@ public class UserController {
     private final UserService userService;
     private final PropertyService propertyService;
     private final FavoriteService favoriteService;
+    private final UnlockService unlockService;
+    private final BillingService billingService;
 
     @GetMapping("/me")
     public ResponseEntity<UserDto> getMe(Authentication authentication) {
@@ -138,6 +145,32 @@ public class UserController {
     ) {
         UUID userId = extractUserId(authentication);
         return ResponseEntity.ok(favoriteService.listMyFavorites(userId, page, perPage));
+    }
+
+    @GetMapping("/me/unlocks")
+    public ResponseEntity<PageResponse<UnlockHistoryItemDto>> listMyUnlocks(
+            Authentication authentication,
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "per_page", defaultValue = "20") int perPage
+    ) {
+        UUID userId = extractUserId(authentication);
+        return ResponseEntity.ok(unlockService.listMyUnlocks(userId, page, perPage));
+    }
+
+    @GetMapping("/me/subscription")
+    public ResponseEntity<SubscriptionDto> getMySubscription(Authentication authentication) {
+        UUID userId = extractUserId(authentication);
+        return ResponseEntity.ok(billingService.getMyActiveSubscription(userId));
+    }
+
+    @GetMapping("/me/invoices")
+    public ResponseEntity<PageResponse<InvoiceDto>> listMyInvoices(
+            Authentication authentication,
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "per_page", defaultValue = "20") int perPage
+    ) {
+        UUID userId = extractUserId(authentication);
+        return ResponseEntity.ok(billingService.listMyInvoices(userId, page, perPage));
     }
 
     private UUID extractUserId(Authentication authentication) {

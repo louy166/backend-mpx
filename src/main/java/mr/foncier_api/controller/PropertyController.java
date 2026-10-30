@@ -1,16 +1,20 @@
 package mr.foncier_api.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import mr.foncier_api.dto.common.PageResponse;
 import mr.foncier_api.dto.property.CreatePropertyRequestDto;
 import mr.foncier_api.dto.property.PropertyDetailDto;
+import mr.foncier_api.dto.property.PropertyDocumentDto;
 import mr.foncier_api.dto.property.PropertyPhotosResponseDto;
 import mr.foncier_api.dto.property.PropertySearchCriteria;
 import mr.foncier_api.dto.property.PropertySummaryDto;
 import mr.foncier_api.dto.property.UpdatePropertyRequestDto;
 import mr.foncier_api.dto.property.UpdatePropertyStatusRequestDto;
+import mr.foncier_api.dto.unlock.UnlockResponseDto;
 import mr.foncier_api.service.PropertyService;
+import mr.foncier_api.service.UnlockService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +35,8 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
- * Contrôleur des Biens immobiliers & Recherche géospatiale PostGIS (Contrat API §4 & §5).
+ * Contrôleur des Biens immobiliers, Documents fonciers, Déverrouillages & Recherche géospatiale PostGIS
+ * (Contrat API §4, §5 & §8).
  * Supporte à la fois /v1/properties/* et /properties/* pour faciliter l'intégration frontend.
  */
 @RestController
@@ -40,6 +45,7 @@ import java.util.UUID;
 public class PropertyController {
 
     private final PropertyService propertyService;
+    private final UnlockService unlockService;
 
     @GetMapping
     public ResponseEntity<PageResponse<PropertySummaryDto>> listProperties(
@@ -162,6 +168,23 @@ public class PropertyController {
         );
     }
 
+    @PostMapping(value = "/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<PropertyDocumentDto> uploadPropertyDocument(
+            Authentication authentication,
+            @PathVariable("id") UUID id,
+            @RequestParam("type") String type,
+            @RequestParam("file") MultipartFile file
+    ) {
+        PropertyDocumentDto response = propertyService.uploadPropertyDocument(
+                id,
+                extractUserId(authentication),
+                extractRole(authentication),
+                type,
+                file
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
     @PostMapping(value = "/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PropertyPhotosResponseDto> uploadPropertyPhotos(
             Authentication authentication,
@@ -175,6 +198,17 @@ public class PropertyController {
                 photos
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/{id}/unlock")
+    public ResponseEntity<UnlockResponseDto> unlockProperty(
+            Authentication authentication,
+            @PathVariable("id") UUID id,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.ok(
+                unlockService.unlockProperty(id, extractUserId(authentication), request)
+        );
     }
 
     @PatchMapping("/{id}/status")
