@@ -1,6 +1,6 @@
 package mr.foncier_api.repository;
 
-import mr.foncier_api.entity.core.Favori;
+import mr.foncier_api.entity.Favori;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;

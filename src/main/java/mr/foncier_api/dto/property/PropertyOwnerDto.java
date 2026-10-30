@@ -1,7 +1,7 @@
 package mr.foncier_api.dto.property;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import mr.foncier_api.entity.core.Utilisateur;
+import mr.foncier_api.entity.Utilisateur;
 
 import java.util.UUID;
 

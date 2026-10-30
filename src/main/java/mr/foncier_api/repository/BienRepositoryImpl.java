@@ -4,7 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
 import mr.foncier_api.dto.property.PropertySearchCriteria;
-import mr.foncier_api.entity.core.Bien;
+import mr.foncier_api.entity.Bien;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;

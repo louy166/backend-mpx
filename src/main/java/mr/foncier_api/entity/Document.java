@@ -1,4 +1,4 @@
-package mr.foncier_api.entity.core;
+package mr.foncier_api.entity;
 
 import mr.foncier_api.enums.CategorieDocument;
 import mr.foncier_api.enums.NiveauConfidentialite;

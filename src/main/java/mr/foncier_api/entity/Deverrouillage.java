@@ -1,4 +1,4 @@
-package mr.foncier_api.entity.core;
+package mr.foncier_api.entity;
 
 import mr.foncier_api.enums.MotifDeverrouillage;
 import mr.foncier_api.enums.NiveauDeverrouillage;
@@ -19,8 +19,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import mr.foncier_api.entity.base.BaseEntity;
-import mr.foncier_api.entity.core.Bien;
-import mr.foncier_api.entity.core.Utilisateur;
 
 import java.math.BigDecimal;
 

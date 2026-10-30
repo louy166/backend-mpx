@@ -1,4 +1,4 @@
-package mr.foncier_api.entity.core;
+package mr.foncier_api.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,7 +15,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import mr.foncier_api.entity.base.BaseEntity;
-import mr.foncier_api.entity.core.Utilisateur;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 

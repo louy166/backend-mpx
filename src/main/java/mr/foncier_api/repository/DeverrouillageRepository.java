@@ -1,6 +1,6 @@
 package mr.foncier_api.repository;
 
-import mr.foncier_api.entity.core.Deverrouillage;
+import mr.foncier_api.entity.Deverrouillage;
 import mr.foncier_api.enums.NiveauDeverrouillage;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;

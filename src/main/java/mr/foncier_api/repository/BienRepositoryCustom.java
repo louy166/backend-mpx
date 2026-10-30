@@ -1,7 +1,7 @@
 package mr.foncier_api.repository;
 
 import mr.foncier_api.dto.property.PropertySearchCriteria;
-import mr.foncier_api.entity.core.Bien;
+import mr.foncier_api.entity.Bien;
 
 import java.util.List;
 

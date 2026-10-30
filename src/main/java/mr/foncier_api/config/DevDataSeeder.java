@@ -2,8 +2,8 @@ package mr.foncier_api.config;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import mr.foncier_api.entity.core.Bien;
-import mr.foncier_api.entity.core.Utilisateur;
+import mr.foncier_api.entity.Bien;
+import mr.foncier_api.entity.Utilisateur;
 import mr.foncier_api.enums.Langue;
 import mr.foncier_api.enums.RoleUtilisateur;
 import mr.foncier_api.enums.StatutBien;

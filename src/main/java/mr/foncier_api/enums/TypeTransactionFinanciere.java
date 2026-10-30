@@ -1,8 +1,5 @@
 package mr.foncier_api.enums;
 
-import mr.foncier_api.entity.core.Abonnement;
-import mr.foncier_api.entity.core.Deverrouillage;
-
 public enum TypeTransactionFinanciere {
     commission_vente,
     frais_location,

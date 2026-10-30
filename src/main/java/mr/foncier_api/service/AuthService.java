@@ -13,7 +13,7 @@ import mr.foncier_api.dto.auth.RefreshTokenRequestDto;
 import mr.foncier_api.dto.auth.RequestOtpDto;
 import mr.foncier_api.dto.auth.RequestOtpResponseDto;
 import mr.foncier_api.dto.auth.VerifyOtpDto;
-import mr.foncier_api.entity.core.Utilisateur;
+import mr.foncier_api.entity.Utilisateur;
 import mr.foncier_api.repository.UtilisateurRepository;
 import mr.foncier_api.dto.user.UserDto;
 import org.springframework.beans.factory.annotation.Value;

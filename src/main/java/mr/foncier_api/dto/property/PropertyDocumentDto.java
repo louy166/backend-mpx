@@ -1,7 +1,7 @@
 package mr.foncier_api.dto.property;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import mr.foncier_api.entity.core.Document;
+import mr.foncier_api.entity.Document;
 import mr.foncier_api.enums.StatutVerificationDocument;
 
 import java.time.Instant;

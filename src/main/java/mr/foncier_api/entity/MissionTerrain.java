@@ -1,4 +1,4 @@
-package mr.foncier_api.entity.core;
+package mr.foncier_api.entity;
 
 import mr.foncier_api.enums.StatutMissionTerrain;
 import mr.foncier_api.enums.TypeMissionTerrain;
@@ -20,8 +20,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import mr.foncier_api.entity.base.BaseEntity;
-import mr.foncier_api.entity.core.Bien;
-import mr.foncier_api.entity.core.Utilisateur;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.locationtech.jts.geom.Point;

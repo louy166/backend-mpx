@@ -1,9 +1,4 @@
-package mr.foncier_api.entity.core;
-
-import mr.foncier_api.enums.NiveauVerification;
-import mr.foncier_api.enums.StatutBien;
-import mr.foncier_api.enums.TypeBien;
-import mr.foncier_api.enums.TypeTransactionBien;
+package mr.foncier_api.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,11 +21,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import mr.foncier_api.entity.base.AuditableEntity;
-import mr.foncier_api.entity.core.Commune;
-import mr.foncier_api.entity.core.Moughataa;
-import mr.foncier_api.entity.core.Quartier;
-import mr.foncier_api.entity.core.Wilaya;
-import mr.foncier_api.entity.core.Utilisateur;
+import mr.foncier_api.enums.NiveauVerification;
+import mr.foncier_api.enums.StatutBien;
+import mr.foncier_api.enums.TypeBien;
+import mr.foncier_api.enums.TypeTransactionBien;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.locationtech.jts.geom.Point;
@@ -131,22 +125,6 @@ public class Bien extends AuditableEntity {
 
     @Column(name = "quartier_nom", length = 100)
     private String quartierNom;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "wilaya_id")
-    private Wilaya wilaya;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "moughataa_id")
-    private Moughataa moughataa;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "commune_id")
-    private Commune commune;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "quartier_id")
-    private Quartier quartier;
 
     /**
      * Coordonnées GPS réelles — JAMAIS exposées avant le niveau N3 (EX-030, EX-120).

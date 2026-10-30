@@ -1,4 +1,4 @@
-package mr.foncier_api.entity.core;
+package mr.foncier_api.entity;
 
 import mr.foncier_api.enums.StatutAbonnement;
 
@@ -18,7 +18,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import mr.foncier_api.entity.base.BaseEntity;
-import mr.foncier_api.entity.core.Utilisateur;
 
 import java.time.LocalDate;
 

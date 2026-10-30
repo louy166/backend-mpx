@@ -2,8 +2,8 @@ package mr.foncier_api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import mr.foncier_api.entity.core.Document;
-import mr.foncier_api.entity.core.Utilisateur;
+import mr.foncier_api.entity.Document;
+import mr.foncier_api.entity.Utilisateur;
 import mr.foncier_api.enums.StatutKyc;
 import mr.foncier_api.repository.DocumentRepository;
 import mr.foncier_api.repository.UtilisateurRepository;

@@ -1,4 +1,4 @@
-package mr.foncier_api.entity.core;
+package mr.foncier_api.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

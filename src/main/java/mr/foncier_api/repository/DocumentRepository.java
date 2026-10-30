@@ -1,6 +1,6 @@
 package mr.foncier_api.repository;
 
-import mr.foncier_api.entity.core.Document;
+import mr.foncier_api.entity.Document;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

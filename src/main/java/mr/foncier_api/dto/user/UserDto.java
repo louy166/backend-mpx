@@ -3,7 +3,7 @@ package mr.foncier_api.dto.user;
 import mr.foncier_api.enums.Langue;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import mr.foncier_api.entity.core.Utilisateur;
+import mr.foncier_api.entity.Utilisateur;
 
 import java.time.Instant;
 import java.util.UUID;

@@ -1,4 +1,4 @@
-package mr.foncier_api.entity.core;
+package mr.foncier_api.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -13,7 +13,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import mr.foncier_api.entity.base.BaseEntity;
-import mr.foncier_api.entity.core.Utilisateur;
 
 /**
  * Favoris utilisateur (Contrat API §4 : POST/DELETE/GET /users/me/favorites).

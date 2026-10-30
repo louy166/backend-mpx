@@ -3,7 +3,7 @@ package mr.foncier_api.dto.property;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import mr.foncier_api.dto.common.GeoPointDto;
-import mr.foncier_api.entity.core.Bien;
+import mr.foncier_api.entity.Bien;
 import org.locationtech.jts.geom.Point;
 
 import java.math.BigDecimal;
