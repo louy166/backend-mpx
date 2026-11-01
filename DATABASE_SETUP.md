@@ -168,26 +168,36 @@ Toutes les entités métier résident dans le schéma unique `public` et corresp
 
 ---
 
-## 6. Variables d'environnement & Connexion Spring Boot
+## 6. Fichier `.env`, Variables d'environnement & Connexion Spring Boot
 
-Les paramètres définis dans `src/main/resources/application.properties` sont tous surchargeables par variables d'environnement :
+Le fichier `src/main/resources/application.properties` importe automatiquement le fichier **`.env`** situé à la racine du projet grâce à la directive native Spring Boot :
 
-| Variable d'environnement | Valeur par défaut (Dev) | Rôle |
+```properties
+spring.config.import=optional:file:.env[.properties]
+```
+
+* **`.env`** : fichier local actif contenant vos identifiants et clés (ignoré par Git via `.gitignore`).
+* **`.env.example`** : modèle versionné prêt à copier (`Copy-Item .env.example .env` sous PowerShell ou `cp .env.example .env` sous Linux/macOS).
+
+Principales variables configurables dans `.env` (ou via variables d'environnement système en CI/Production) :
+
+| Variable `.env` | Valeur par défaut (Dev) | Rôle |
 | :--- | :--- | :--- |
+| `SERVER_PORT` | `8080` | Port HTTP d'écoute du serveur Spring Boot |
 | `DB_HOST` | `localhost` | Hôte du serveur PostgreSQL |
 | `DB_PORT` | `5432` | Port TCP PostgreSQL |
 | `DB_NAME` | `foncier_api` | Nom de la base de données |
 | `DB_USERNAME` | `postgres` | Utilisateur SQL de connexion |
 | `DB_PASSWORD` | `admin` | Mot de passe SQL |
-| `SEED_ENABLED` | `true` | Active (`true`) ou désactive (`false`) l'insertion des 10 biens de démonstration au démarrage |
+| `PUBLIC_BASE_URL` | `http://localhost:8080` | URL publique de base pour les médias téléversés (`UPLOAD_DIR`) |
+| `JWT_SECRET` | *(clé dev 256+ bits)* | Clé secrète HMAC-SHA256 de signature des tokens JWT |
+| `OTP_DEV_MODE` | `true` | Active (`true`) le code OTP fixe `OTP_DEV_CODE` en développement |
+| `SEED_ENABLED` | `true` | Active (`true`) ou désactive (`false`) l'insertion des données de démonstration au démarrage |
 
-Exemple de lancement PowerShell avec surcharge des identifiants PostgreSQL :
+Exemple de lancement PowerShell (les valeurs de `.env` sont chargées automatiquement, et toute variable système les surcharge) :
 
 ```powershell
-$env:DB_HOST="localhost"
-$env:DB_PORT="5432"
-$env:DB_NAME="foncier_api"
-$env:DB_USERNAME="postgres"
+# Optionnel : surcharger ponctuellement en ligne de commande
 $env:DB_PASSWORD="votre_mot_de_passe"
 .\mvnw.cmd spring-boot:run
 ```
