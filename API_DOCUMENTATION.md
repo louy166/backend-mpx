@@ -47,9 +47,20 @@
    - [8.2 Souscrire à un plan (`POST /v1/subscriptions`)](#82-souscrire-à-un-plan)
    - [8.3 Consulter mon abonnement actif (`GET /v1/users/me/subscription`)](#83-consulter-mon-abonnement-actif)
    - [8.4 Historique de mes factures (`GET /v1/users/me/invoices`)](#84-historique-de-mes-factures)
-9. [Structure des Tokens JWT & Objet `User`](#9-structure-des-tokens-jwt--objet-user)
-10. [Format Standardisé des Erreurs & Localisation (`fr` / `ar`)](#10-format-standardisé-des-erreurs--localisation-fr--ar)
-11. [Enveloppe de Pagination & Coordonnées GPS](#11-enveloppe-de-pagination--coordonnées-gps)
+9. [Endpoints Mandats Immobiliers (`/v1/mandats`)](#9-endpoints-mandats-immobiliers-v1mandats)
+   - [9.1 Lister mes mandats (`GET /v1/mandats`)](#91-lister-mes-mandats)
+   - [9.2 Créer un mandat (`POST /v1/mandats`)](#92-créer-un-mandat)
+   - [9.3 Modifier le statut d'un mandat (`PATCH /v1/mandats/:id/status`)](#93-modifier-le-statut-dun-mandat)
+10. [Endpoints Opérations & Missions Terrain (`/v1/missions`)](#10-endpoints-opérations--missions-terrain-v1missions)
+    - [10.1 Lister les missions (`GET /v1/missions`)](#101-lister-les-missions)
+    - [10.2 Assigner une mission terrain (`POST /v1/missions`)](#102-assigner-une-mission-terrain-back-office)
+    - [10.3 Détail d'une mission & bien associé (`GET /v1/missions/:id`)](#103-détail-dune-mission--bien-associé)
+    - [10.4 Exécuter / Clôturer une mission (`PATCH /v1/missions/:id`)](#104-exécuter--clôturer-une-mission)
+    - [10.5 Téléverser les photos de vérification (`POST /v1/missions/:id/photos`)](#105-téléverser-les-photos-de-vérification)
+11. [Documentation Interactive OpenAPI / Swagger UI (`/api/docs`)](#11-documentation-interactive-openapi--swagger-ui-apidocs)
+12. [Structure des Tokens JWT & Objet `User`](#12-structure-des-tokens-jwt--objet-user)
+13. [Format Standardisé des Erreurs & Localisation (`fr` / `ar`)](#13-format-standardisé-des-erreurs--localisation-fr--ar)
+14. [Enveloppe de Pagination & Coordonnées GPS](#14-enveloppe-de-pagination--coordonnées-gps)
 
 ---
 
@@ -58,7 +69,7 @@
 ### URLs de base
 | Environnement | Base URL |
 | :--- | :--- |
-| **Développement local** | `http://localhost:8080/v1` *(supporte également `http://localhost:8080` sans `/v1` sur `/auth/*`, `/users/*` et `/properties/*`)* |
+| **Développement local** | `http://localhost:8080/v1` *(supporte également les alias sans `/v1` sur `/auth/*`, `/users/*`, `/properties/*`, `/notifications/*`, `/plans`, `/subscriptions`, `/mandats/*`, `/missions/*`, ainsi que Swagger UI sur `http://localhost:8080/api/docs`)* |
 | **Production** | `https://api.fonciermauritanie.mr/v1` |
 
 > **Attention dans Postman / Insomnia :** Veillez à ne pas laisser d'espace à la fin de l'URL (ex. `%20`).
@@ -802,7 +813,202 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 
 ---
 
-## 9. Structure des Tokens JWT & Objet `User`
+## 9. Endpoints Mandats Immobiliers (`/v1/mandats`)
+
+### 9.1 Lister mes mandats
+* **Méthode & URL :** `GET /v1/mandats?status=actif&page=1&per_page=20` *(alias : `/mandats`)*
+* **Accès :** Authentifié (`Bearer <access_token>`)
+* **Filtrage automatique selon le rôle :**
+  * `proprietaire` / `particulier` : mandats dont l'utilisateur est le propriétaire.
+  * `agent_terrain` / `negociateur` / `gestionnaire_locatif` / `apporteur` : mandats assignés à l'agent connecté.
+  * `admin` / `verificateur` : l'ensemble des mandats de la plateforme.
+* **Paramètre optionnel :** `status` (`actif`, `expire`, `resilie`, `suspendu`).
+
+```json
+{
+  "data": [
+    {
+      "id": "b1a2c3d4-5678-49ab-9cde-f01234567890",
+      "reference": "MAN-2026-00001",
+      "bien_id": "11223344-5566-7788-99aa-bbccddeeff00",
+      "bien_titre": "Villa R+1 moderne à Tevragh-Zeina",
+      "bien_ville": "Nouakchott",
+      "proprietaire_id": "918429d3-3966-4846-a1a7-baa9a5375b96",
+      "agent_id": "aabbccdd-1122-3344-5566-77889900aabb",
+      "type": "exclusif",
+      "status": "actif",
+      "commission_pourcentage": 5,
+      "date_debut": "2026-11-01",
+      "date_fin": "2027-05-01",
+      "conditions_particulieres": "Clés remises à l'agence MPX",
+      "date_creation": "2026-11-01T15:00:00Z"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "per_page": 20,
+  "total_pages": 1
+}
+```
+
+### 9.2 Créer un mandat
+* **Méthode & URL :** `POST /v1/mandats` *(alias : `/mandats`)*
+* **Accès :** Authentifié (Propriétaire du bien ou `admin`)
+* **Règles métier :**
+  * Crée le mandat directement au statut `actif`, génère une référence séquentielle `MAN-YYYY-XXXXX`, rattache `bien.mandat_id` et envoie une notification in-app à l'agent assigné.
+  * `date_fin` doit être strictement postérieure à `date_debut` (`400 VALIDATION_ERROR`).
+  * Anti-conflit d'exclusivité (`409 CONFLICT`) : impossible de créer un mandat si un mandat `exclusif` / `vente_exclusive` actif existe déjà sur le bien, ou de créer un mandat exclusif lorsqu'un mandat `simple` actif est déjà en cours.
+
+#### Corps de la requête
+```json
+{
+  "bien_id": "11223344-5566-7788-99aa-bbccddeeff00",
+  "agent_id": "aabbccdd-1122-3344-5566-77889900aabb",
+  "type": "exclusif",
+  "commission_pourcentage": 5,
+  "date_debut": "2026-11-01",
+  "date_fin": "2027-05-01",
+  "conditions_particulieres": "Clés remises à l'agence MPX"
+}
+```
+*(Réponse `201 Created` : retourne l'objet `Mandat` créé).*
+
+### 9.3 Modifier le statut d'un mandat
+* **Méthode & URL :** `PATCH /v1/mandats/:id/status` *(alias : `/mandats/:id/status`)*
+* **Accès :** Authentifié (Propriétaire du bien, agent assigné ou `admin`)
+* **Comportement :** Met à jour le statut (`actif`, `suspendu`, `resilie`, `expire`). En cas de passage à `resilie` ou `expire`, détache automatiquement `bien.mandat_id` et notifie l'autre partie au contrat.
+
+#### Corps de la requête
+```json
+{
+  "status": "resilie"
+}
+```
+*(Réponse `200 OK` : retourne l'objet `Mandat` mis à jour).*
+
+---
+
+## 10. Endpoints Opérations & Missions Terrain (`/v1/missions`)
+
+### 10.1 Lister les missions
+* **Méthode & URL :** `GET /v1/missions?status=assignee&page=1&per_page=20` *(alias : `/missions`)*
+* **Accès :** Authentifié (`agent_terrain` voit ses missions assignées ; `admin` et `verificateur` voient toutes les missions)
+* **Paramètre optionnel :** `status` (`assignee`, `en_cours`, `terminee`, `annulee`).
+* **Réponse (`200 OK`) :** Enveloppe paginée `PageResponse<Mission>`.
+
+### 10.2 Assigner une mission terrain (Back-office)
+* **Méthode & URL :** `POST /v1/missions` *(alias : `/missions`)*
+* **Accès :** Authentifié (`admin` ou `verificateur` uniquement — `403 FORBIDDEN` sinon)
+* **Comportement :** Crée une mission au statut `assignee` avec référence `MIS-YYYY-XXXXX`. Si le bien était au statut `soumis`, il passe automatiquement en `en_verification`. Notifie l'agent terrain assigné.
+
+#### Corps de la requête
+```json
+{
+  "bien_id": "11223344-5566-7788-99aa-bbccddeeff00",
+  "agent_id": "aabbccdd-1122-3344-5566-77889900aabb",
+  "type": "verification_physique",
+  "date_planifiee": "2026-11-02T10:00:00Z"
+}
+```
+*(Réponse `201 Created` : retourne l'objet `Mission` complet).*
+
+### 10.3 Détail d'une mission & bien associé
+* **Méthode & URL :** `GET /v1/missions/:id` *(alias : `/missions/:id`)*
+* **Accès :** Authentifié (Agent assigné, `admin` ou `verificateur`)
+* **Particularité :** Inclut l'objet `bien` complet avec ses **coordonnées GPS exactes non floutées** et les coordonnées propriétaire déverrouillées pour permettre l'intervention sur site.
+
+```json
+{
+  "id": "c7d8e9f0-1234-4567-89ab-cdef01234567",
+  "reference": "MIS-2026-00001",
+  "type": "verification_physique",
+  "status": "en_cours",
+  "agent_id": "aabbccdd-1122-3344-5566-77889900aabb",
+  "bien_id": "11223344-5566-7788-99aa-bbccddeeff00",
+  "bien": {
+    "id": "11223344-5566-7788-99aa-bbccddeeff00",
+    "reference": "MPX-2026-00001",
+    "titre": "Villa R+1 moderne à Tevragh-Zeina",
+    "coordonnees_exactes": true,
+    "coordonnees": {
+      "latitude": 18.1024,
+      "longitude": -15.9785
+    }
+  },
+  "rapport": "Bornage conforme au titre foncier, accès goudronné vérifié.",
+  "localisation_visite": {
+    "latitude": 18.10245,
+    "longitude": -15.97848
+  },
+  "precision_m": 4.5,
+  "photos": [
+    "http://localhost:8080/uploads/properties/11223344-5566-7788-99aa-bbccddeeff00/missions/c7d8e9f0-1234-4567-89ab-cdef01234567/visite-1.jpg"
+  ],
+  "checklist": {
+    "acces_route": true,
+    "bornes_visibles": true,
+    "eau_electricite": true
+  },
+  "date_planifiee": "2026-11-02T10:00:00Z",
+  "date_realisee": null,
+  "date_creation": "2026-11-01T15:05:00Z"
+}
+```
+
+### 10.4 Exécuter / Clôturer une mission
+* **Méthode & URL :** `PATCH /v1/missions/:id` *(alias : `/missions/:id`)*
+* **Accès :** Authentifié (Agent assigné, `admin` ou `verificateur`)
+* **Comportement :** Met à jour le statut (`assignee`, `en_cours`, `terminee`, `annulee`), le rapport d'inspection, le relevé GPS PostGIS `geography(Point, 4326)` de la visite, la précision GPS en mètres et la checklist JSONB. Lorsque `status` passe à `"terminee"`, renseigne automatiquement `date_realisee` et envoie une notification au propriétaire du bien.
+
+#### Corps de la requête
+```json
+{
+  "status": "terminee",
+  "rapport": "Bornage conforme au titre foncier, accès goudronné vérifié.",
+  "localisation_visite": {
+    "latitude": 18.10245,
+    "longitude": -15.97848
+  },
+  "precision_m": 4.5,
+  "checklist": {
+    "acces_route": true,
+    "bornes_visibles": true,
+    "eau_electricite": true
+  }
+}
+```
+*(Réponse `200 OK` : retourne l'objet `Mission` mis à jour).*
+
+### 10.5 Téléverser les photos de vérification
+* **Méthode & URL :** `POST /v1/missions/:id/photos` *(alias : `/missions/:id/photos`)*
+* **Accès :** Authentifié (Agent assigné, `admin` ou `verificateur`)
+* **Content-Type :** `multipart/form-data`
+* **Champ fichier :** `photos` (tableau de fichiers JPEG, PNG ou WebP, max 5 Mo par photo, plafond cumulé de 15 photos par mission).
+
+#### Réponse (`201 Created`)
+```json
+{
+  "photos": [
+    "http://localhost:8080/uploads/properties/11223344-5566-7788-99aa-bbccddeeff00/missions/c7d8e9f0-1234-4567-89ab-cdef01234567/visite-1.jpg",
+    "http://localhost:8080/uploads/properties/11223344-5566-7788-99aa-bbccddeeff00/missions/c7d8e9f0-1234-4567-89ab-cdef01234567/visite-2.jpg"
+  ]
+}
+```
+
+---
+
+## 11. Documentation Interactive OpenAPI / Swagger UI (`/api/docs`)
+
+Conformément à la **Checklist Backend §13 (#14)** du Contrat API, la spécification **OpenAPI 3.1** et l'interface interactive **Swagger UI** sont accessibles publiquement sans authentification préalable :
+
+| Ressource | URL locale | Description |
+| :--- | :--- | :--- |
+| **Swagger UI interactif** | `http://localhost:8080/api/docs` | Interface graphique permettant d'explorer les schémas JSON et de tester tous les endpoints avec un jeton `Bearer` via le bouton **Authorize** |
+| **Spécification JSON OpenAPI 3.1** | `http://localhost:8080/v3/api-docs` | Schéma JSON complet importable directement dans Postman, Insomnia ou des générateurs de clients HTTP |
+
+---
+
+## 12. Structure des Tokens JWT & Objet `User`
 
 ### Claims contenus dans l'`access_token`
 ```json
@@ -823,10 +1029,14 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 * **`TransactionType` :** `vente`, `location`, `colocation`
 * **`DocumentType` :** `titre_foncier`, `acte_vente`, `permis_construire`, `photo`, `plan`, `autre`
 * **`SubscriptionPlan` :** `gratuit`, `basic`, `premium`, `vip`
+* **`MandatType` :** `simple`, `exclusif`, `vente_simple`, `vente_exclusive`, `location`, `gestion_locative`
+* **`MandatStatus` :** `actif`, `expire`, `resilie`, `suspendu`
+* **`MissionType` :** `verification_physique`, `visite_initiale`, `reportage_media`, `releve_gps`, `constat_etat`, `visite_accompagnee`
+* **`MissionStatus` :** `assignee`, `en_cours`, `terminee`, `annulee`
 
 ---
 
-## 10. Format Standardisé des Erreurs & Localisation (`fr` / `ar`)
+## 13. Format Standardisé des Erreurs & Localisation (`fr` / `ar`)
 
 ```json
 {
@@ -846,14 +1056,14 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 | `401` | `UNAUTHORIZED` | OTP invalide/expiré, `access_token` manquant/expiré, ou `refresh_token` déjà consommé |
 | `403` | `FORBIDDEN` | Compte suspendu, tentative de modifier le bien d'un tiers, plafond d'annonces atteint, ou rôle insuffisant |
 | `404` | `NOT_FOUND` | URL ou ressource inexistante (ou bien non publié appartenant à un tiers) |
-| `409` | `CONFLICT` | Doublon (ex. numéro ou email déjà utilisé) |
-| `413` | `FILE_TOO_LARGE` | Fichier supérieur à la taille maximale autorisée (5 Mo par photo de bien, 10 Mo pour documents/KYC) |
+| `409` | `CONFLICT` | Doublon (ex. numéro ou email déjà utilisé, ou conflit d'exclusivité de mandat) |
+| `413` | `FILE_TOO_LARGE` | Fichier supérieur à la taille maximale autorisée (5 Mo par photo de bien/mission, 10 Mo pour documents/KYC) |
 | `429` | `RATE_LIMITED` | Plus de 3 demandes d'OTP par minute (inclut le header HTTP `Retry-After`) |
 | `500` | `INTERNAL_ERROR` | Erreur interne du serveur (aucune trace technique exposée) |
 
 ---
 
-## 11. Enveloppe de Pagination & Coordonnées GPS
+## 14. Enveloppe de Pagination & Coordonnées GPS
 
 ```json
 {

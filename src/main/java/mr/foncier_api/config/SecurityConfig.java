@@ -70,7 +70,10 @@ public class SecurityConfig {
                                 "/auth/**",
                                 "/uploads/users/**",
                                 "/uploads/properties/**",
+                                "/api/docs",
                                 "/api/docs/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/error"
