@@ -19,10 +19,9 @@ import java.util.Map;
 
 /**
  * Contrôleur d'Authentification OTP (Contrat API §2).
- * Supporte à la fois /v1/auth/* et /auth/* pour faciliter l'intégration frontend.
  */
 @RestController
-@RequestMapping({"/v1/auth", "/auth"})
+@RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthController {
 

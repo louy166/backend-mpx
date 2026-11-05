@@ -25,7 +25,7 @@ public class OpenApiConfig {
                         .version("v1")
                         .description("""
                                 Contrat API Backend officiel pour les applications Mobile (React Native) et Web Admin (Angular) de Foncier Mauritanie (MPX).
-                                - Authentification stateless JWT + SMS OTP (`/v1/auth/*`)
+                                - Authentification stateless JWT + SMS OTP (`/auth/*`)
                                 - Géolocalisation PostGIS `geography(Point, 4326)` & floutage anti-contournement (`N3`)
                                 - Tous les payloads JSON utilisent strictement `snake_case` et des dates ISO-8601 UTC.
                                 """)
@@ -39,6 +39,6 @@ public class OpenApiConfig {
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
                                 .bearerFormat("JWT")
-                                .description("Saisir uniquement l'`access_token` JWT obtenu via `POST /v1/auth/verify-otp`")));
+                                .description("Saisir uniquement l'`access_token` JWT obtenu via `POST /auth/verify-otp`")));
     }
 }

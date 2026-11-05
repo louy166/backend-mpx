@@ -19,10 +19,9 @@ import java.util.UUID;
 
 /**
  * Contrôleur des Notifications in-app (Contrat API §9).
- * Supporte à la fois /v1/notifications/* et /notifications/*.
  */
 @RestController
-@RequestMapping({"/v1/notifications", "/notifications"})
+@RequestMapping("/notifications")
 @RequiredArgsConstructor
 public class NotificationController {
 

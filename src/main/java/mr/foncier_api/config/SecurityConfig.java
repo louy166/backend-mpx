@@ -67,29 +67,27 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/v1/auth/**",
                                 "/auth/**",
                                 "/uploads/users/**",
                                 "/uploads/properties/**",
                                 "/api/docs",
                                 "/api/docs/**",
+                                "/api/swagger-ui/**",
+                                "/api/v3/api-docs",
+                                "/api/v3/api-docs/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
+                                "/webjars/**",
                                 "/error"
                         ).permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/v1/properties",
-                                "/v1/properties/featured",
-                                "/v1/properties/nearby",
-                                "/v1/properties/*",
                                 "/properties",
                                 "/properties/featured",
                                 "/properties/nearby",
                                 "/properties/*",
-                                "/v1/plans",
                                 "/plans"
                         ).permitAll()
                         .anyRequest().authenticated()

@@ -37,10 +37,9 @@ import java.util.UUID;
 /**
  * Contrôleur des Biens immobiliers, Documents fonciers, Déverrouillages & Recherche géospatiale PostGIS
  * (Contrat API §4, §5 & §8).
- * Supporte à la fois /v1/properties/* et /properties/* pour faciliter l'intégration frontend.
  */
 @RestController
-@RequestMapping({"/v1/properties", "/properties"})
+@RequestMapping("/properties")
 @RequiredArgsConstructor
 public class PropertyController {
 

@@ -38,10 +38,9 @@ import java.util.UUID;
 /**
  * Contrôleur Utilisateurs, Profils, Rôles, KYC, Mes Biens, Favoris, Déverrouillages, Abonnement, Factures & Push Tokens
  * (Contrat API §3, §4, §8, §9 & §10).
- * Supporte à la fois /v1/users/* et /users/* pour faciliter l'intégration frontend.
  */
 @RestController
-@RequestMapping({"/v1/users", "/users"})
+@RequestMapping("/users")
 @RequiredArgsConstructor
 public class UserController {
 

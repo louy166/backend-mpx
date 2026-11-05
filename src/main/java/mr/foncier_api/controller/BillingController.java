@@ -19,7 +19,6 @@ import java.util.UUID;
 
 /**
  * Contrôleur des Plans d'abonnement et Souscriptions (Contrat API §10).
- * Supporte à la fois /v1/plans, /plans et /v1/subscriptions, /subscriptions.
  */
 @RestController
 @RequiredArgsConstructor
@@ -27,12 +26,12 @@ public class BillingController {
 
     private final BillingService billingService;
 
-    @GetMapping({"/v1/plans", "/plans"})
+    @GetMapping("/plans")
     public ResponseEntity<List<PlanDto>> listPlans() {
         return ResponseEntity.ok(billingService.listPlans());
     }
 
-    @PostMapping({"/v1/subscriptions", "/subscriptions"})
+    @PostMapping("/subscriptions")
     public ResponseEntity<SubscriptionDto> subscribe(
             Authentication authentication,
             @Valid @RequestBody CreateSubscriptionRequestDto dto

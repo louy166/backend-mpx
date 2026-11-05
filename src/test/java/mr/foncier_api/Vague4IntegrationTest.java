@@ -121,7 +121,7 @@ class Vague4IntegrationTest {
     }
 
     @Test
-    @DisplayName("V4 §5 : Upload de documents fonciers (POST /v1/properties/:id/documents), validation types, 10 Mo max (413) et confidentialité URL")
+    @DisplayName("V4 §5 : Upload de documents fonciers (POST /properties/:id/documents), validation types, 10 Mo max (413) et confidentialité URL")
     void verifierUploadDocumentsBienEtConfidentialite() throws Exception {
         String propertyId = creerEtPublierBien(ownerToken, "Villa Titrée TVZ", 18.095000, -15.975000);
 
@@ -133,7 +133,7 @@ class Vague4IntegrationTest {
         );
 
         // 1. Upload par un tiers non propriétaire -> 403 FORBIDDEN
-        mockMvc.perform(multipart("/v1/properties/" + propertyId + "/documents")
+        mockMvc.perform(multipart("/properties/" + propertyId + "/documents")
                         .file(pdfDoc)
                         .param("type", "titre_foncier")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + freeBuyerToken))
@@ -141,7 +141,7 @@ class Vague4IntegrationTest {
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         // 2. Type de document non prévu par le contrat -> 400 VALIDATION_ERROR
-        mockMvc.perform(multipart("/v1/properties/" + propertyId + "/documents")
+        mockMvc.perform(multipart("/properties/" + propertyId + "/documents")
                         .file(pdfDoc)
                         .param("type", "type_invalide")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
@@ -149,7 +149,7 @@ class Vague4IntegrationTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
         // 3. Upload valide par le propriétaire -> 201 Created avec url, taille_octets et verifie=false
-        MvcResult uploadRes = mockMvc.perform(multipart("/v1/properties/" + propertyId + "/documents")
+        MvcResult uploadRes = mockMvc.perform(multipart("/properties/" + propertyId + "/documents")
                         .file(pdfDoc)
                         .param("type", "titre_foncier")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
@@ -174,7 +174,7 @@ class Vague4IntegrationTest {
                 "application/pdf",
                 elevenMb
         );
-        mockMvc.perform(multipart("/v1/properties/" + propertyId + "/documents")
+        mockMvc.perform(multipart("/properties/" + propertyId + "/documents")
                         .file(oversizedDoc)
                         .param("type", "acte_vente")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
@@ -182,7 +182,7 @@ class Vague4IntegrationTest {
                 .andExpect(jsonPath("$.code").value("FILE_TOO_LARGE"));
 
         // 5. Visiteur non déverrouillé : métadonnées du titre visibles mais URL confidentielle masquée (null)
-        MvcResult publicGet = mockMvc.perform(get("/v1/properties/" + propertyId)
+        MvcResult publicGet = mockMvc.perform(get("/properties/" + propertyId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + freeBuyerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.documents.length()").value(1))
@@ -194,17 +194,17 @@ class Vague4IntegrationTest {
         assertTrue(pubDocNode == null || pubDocNode.isNull(), "L'URL d'un titre foncier doit être masquée avant déverrouillage N3");
 
         // 6. Propriétaire lui-même : URL bien présente
-        mockMvc.perform(get("/v1/properties/" + propertyId)
+        mockMvc.perform(get("/properties/" + propertyId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.documents[0].url").value(docUrl));
     }
 
     @Test
-    @DisplayName("V4 §10 : Plans publics (/v1/plans), plafond d'annonces gratuit (2 max), souscription (/v1/subscriptions) et factures (/me/invoices)")
+    @DisplayName("V4 §10 : Plans publics (/plans), plafond d'annonces gratuit (2 max), souscription (/subscriptions) et factures (/me/invoices)")
     void verifierPlansSouscriptionPlafondAnnoncesEtFactures() throws Exception {
-        // 1. GET /v1/plans est public (sans JWT) et retourne les 4 plans exacts du Contrat API §10
-        mockMvc.perform(get("/v1/plans"))
+        // 1. GET /plans est public (sans JWT) et retourne les 4 plans exacts du Contrat API §10
+        mockMvc.perform(get("/plans"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$[0].id").value("gratuit"))
@@ -237,7 +237,7 @@ class Vague4IntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/v1/properties")
+        mockMvc.perform(post("/properties")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + subscriberToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(thirdPropertyPayload))
@@ -253,7 +253,7 @@ class Vague4IntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/v1/subscriptions")
+        mockMvc.perform(post("/subscriptions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + subscriberToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(subPayload))
@@ -267,19 +267,19 @@ class Vague4IntegrationTest {
                 .andExpect(jsonPath("$.deverrouillages_restants").value(5));
 
         // 4. La 3e annonce passe désormais (201 Created) !
-        mockMvc.perform(post("/v1/properties")
+        mockMvc.perform(post("/properties")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + subscriberToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(thirdPropertyPayload))
                 .andExpect(status().isCreated());
 
-        // 5. Vérification de GET /v1/users/me/subscription et GET /v1/users/me/invoices
-        mockMvc.perform(get("/v1/users/me/subscription")
+        // 5. Vérification de GET /users/me/subscription et GET /users/me/invoices
+        mockMvc.perform(get("/users/me/subscription")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + subscriberToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plan_id").value("basic"));
 
-        MvcResult invoicesRes = mockMvc.perform(get("/v1/users/me/invoices")
+        MvcResult invoicesRes = mockMvc.perform(get("/users/me/invoices")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + subscriberToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
@@ -305,14 +305,14 @@ class Vague4IntegrationTest {
                 "application/pdf",
                 "%PDF-1.4 acte".getBytes(StandardCharsets.UTF_8)
         );
-        mockMvc.perform(multipart("/v1/properties/" + propertyId + "/documents")
+        mockMvc.perform(multipart("/properties/" + propertyId + "/documents")
                         .file(pdfDoc)
                         .param("type", "acte_vente")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isCreated());
 
         // 1. Acheteur sans abonnement (plan gratuit) déverrouille le bien -> 500 MRU facturés
-        mockMvc.perform(post("/v1/properties/" + propertyId + "/unlock")
+        mockMvc.perform(post("/properties/" + propertyId + "/unlock")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + freeBuyerToken)
                         .header("User-Agent", "MPX-Mobile/1.0")
                         .header("X-Device-Id", "ios-device-001"))
@@ -322,7 +322,7 @@ class Vague4IntegrationTest {
                 .andExpect(jsonPath("$.prix_paye").value(500));
 
         // 2. Idempotence : un second appel pour le même bien renvoie prix_paye = 0 sans incrémenter le compteur
-        mockMvc.perform(post("/v1/properties/" + propertyId + "/unlock")
+        mockMvc.perform(post("/properties/" + propertyId + "/unlock")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + freeBuyerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.prix_paye").value(0));
@@ -330,8 +330,8 @@ class Vague4IntegrationTest {
         Bien bienAfterFirstUnlock = bienRepository.findById(UUID.fromString(propertyId)).orElseThrow();
         assertEquals(1, bienAfterFirstUnlock.getDeverrouillages());
 
-        // 3. GET /v1/properties/:id expose maintenant la position GPS exacte, l'adresse complète et l'URL du document !
-        mockMvc.perform(get("/v1/properties/" + propertyId)
+        // 3. GET /properties/:id expose maintenant la position GPS exacte, l'adresse complète et l'URL du document !
+        mockMvc.perform(get("/properties/" + propertyId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + freeBuyerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.localisation.latitude").value(18.095))
@@ -339,15 +339,15 @@ class Vague4IntegrationTest {
                 .andExpect(jsonPath("$.adresse").value("Adresse Exacte Lot 77, Ilot C"))
                 .andExpect(jsonPath("$.documents[0].url").isNotEmpty());
 
-        // 4. Historique des déverrouillages de l'acheteur (GET /v1/users/me/unlocks) + facture générée
-        mockMvc.perform(get("/v1/users/me/unlocks")
+        // 4. Historique des déverrouillages de l'acheteur (GET /users/me/unlocks) + facture générée
+        mockMvc.perform(get("/users/me/unlocks")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + freeBuyerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.data[0].bien_id").value(propertyId))
                 .andExpect(jsonPath("$.data[0].prix_paye").value(500));
 
-        mockMvc.perform(get("/v1/users/me/invoices")
+        mockMvc.perform(get("/users/me/invoices")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + freeBuyerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
@@ -355,7 +355,7 @@ class Vague4IntegrationTest {
                 .andExpect(jsonPath("$.data[0].montant").value(500));
 
         // 5. Abonné 'basic' (5 déverrouillages inclus) déverrouille le même bien -> prix_paye = 0 (pris sur quota)
-        mockMvc.perform(post("/v1/subscriptions")
+        mockMvc.perform(post("/subscriptions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + subscriberToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -366,20 +366,20 @@ class Vague4IntegrationTest {
                                 """))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/v1/properties/" + propertyId + "/unlock")
+        mockMvc.perform(post("/properties/" + propertyId + "/unlock")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + subscriberToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.telephone_proprietaire").value("+22239940001"))
                 .andExpect(jsonPath("$.prix_paye").value(0));
 
-        mockMvc.perform(get("/v1/users/me/subscription")
+        mockMvc.perform(get("/users/me/subscription")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + subscriberToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.deverrouillages_utilises").value(1))
                 .andExpect(jsonPath("$.deverrouillages_restants").value(4));
 
         // 6. Notifications in-app du propriétaire : 2 notifications non lues reçues suite aux 2 déverrouillages !
-        MvcResult notifRes = mockMvc.perform(get("/v1/notifications")
+        MvcResult notifRes = mockMvc.perform(get("/notifications")
                         .param("lu", "false")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isOk())
@@ -391,25 +391,25 @@ class Vague4IntegrationTest {
         assertFalse(notifData.get(0).get("lu").asBoolean());
 
         // Un autre utilisateur ne peut pas marquer la notification du propriétaire (404 NOT_FOUND)
-        mockMvc.perform(patch("/v1/notifications/" + firstNotifId + "/read")
+        mockMvc.perform(patch("/notifications/" + firstNotifId + "/read")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + freeBuyerToken))
                 .andExpect(status().isNotFound());
 
-        // PATCH /v1/notifications/:id/read par le propriétaire -> lu = true, lu_le renseigné
-        MvcResult readOneRes = mockMvc.perform(patch("/v1/notifications/" + firstNotifId + "/read")
+        // PATCH /notifications/:id/read par le propriétaire -> lu = true, lu_le renseigné
+        MvcResult readOneRes = mockMvc.perform(patch("/notifications/" + firstNotifId + "/read")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lu").value(true))
                 .andReturn();
         assertNotNull(objectMapper.readTree(readOneRes.getResponse().getContentAsString()).get("lu_le"));
 
-        // Il reste 1 notification non lue -> POST /v1/notifications/read-all marque tout comme lu
-        mockMvc.perform(post("/v1/notifications/read-all")
+        // Il reste 1 notification non lue -> POST /notifications/read-all marque tout comme lu
+        mockMvc.perform(post("/notifications/read-all")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.updated_count").value(1));
 
-        mockMvc.perform(get("/v1/notifications")
+        mockMvc.perform(get("/notifications")
                         .param("lu", "false")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isOk())
@@ -433,7 +433,7 @@ class Vague4IntegrationTest {
                 }
                 """, titre, titre, lat, lng);
 
-        MvcResult res = mockMvc.perform(post("/v1/properties")
+        MvcResult res = mockMvc.perform(post("/properties")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProprio)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -442,7 +442,7 @@ class Vague4IntegrationTest {
 
         String id = objectMapper.readTree(res.getResponse().getContentAsString()).get("id").asText();
 
-        mockMvc.perform(patch("/v1/properties/" + id + "/status")
+        mockMvc.perform(patch("/properties/" + id + "/status")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\": \"publie\", \"est_verifie\": true}"))

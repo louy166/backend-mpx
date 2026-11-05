@@ -67,7 +67,7 @@ class UserIntegrationTest {
                 .build();
 
         String phone = "+22239990010";
-        MvcResult verifyResult = mockMvc.perform(post("/v1/auth/verify-otp")
+        MvcResult verifyResult = mockMvc.perform(post("/auth/verify-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"telephone\": \"" + phone + "\", \"otp\": \"123456\"}"))
                 .andExpect(status().isOk())
@@ -79,15 +79,15 @@ class UserIntegrationTest {
     }
 
     @Test
-    @DisplayName("V2 : GET /v1/users/me sans token (401) et avec token JWT valide (200)")
+    @DisplayName("V2 : GET /users/me sans token (401) et avec token JWT valide (200)")
     void verifierGetMe() throws Exception {
         // 1. Sans token -> 401 UNAUTHORIZED
-        mockMvc.perform(get("/v1/users/me"))
+        mockMvc.perform(get("/users/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         // 2. Avec token -> 200 OK + profil complet
-        mockMvc.perform(get("/v1/users/me")
+        mockMvc.perform(get("/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(userId.toString()))
@@ -99,10 +99,10 @@ class UserIntegrationTest {
     }
 
     @Test
-    @DisplayName("V2 : PUT /v1/users/me mise à jour partielle et détection de doublon email (409 CONFLICT)")
+    @DisplayName("V2 : PUT /users/me mise à jour partielle et détection de doublon email (409 CONFLICT)")
     void verifierUpdateProfileEtDoublonEmail() throws Exception {
         // 1. Mise à jour du profil
-        mockMvc.perform(put("/v1/users/me")
+        mockMvc.perform(put("/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -127,7 +127,7 @@ class UserIntegrationTest {
         utilisateurRepository.saveAndFlush(autre);
 
         // 3. Tentative d'utiliser l'email déjà pris -> 409 CONFLICT
-        mockMvc.perform(put("/v1/users/me")
+        mockMvc.perform(put("/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\": \"deja.pris@mail.mr\"}"))
@@ -136,10 +136,10 @@ class UserIntegrationTest {
     }
 
     @Test
-    @DisplayName("V2 : PUT /v1/users/me/role changement de rôle valide, blocage admin (403) et rôle inconnu (400)")
+    @DisplayName("V2 : PUT /users/me/role changement de rôle valide, blocage admin (403) et rôle inconnu (400)")
     void verifierUpdateRoleEtSecuriteAdmin() throws Exception {
         // 1. Passage valide à 'proprietaire'
-        mockMvc.perform(put("/v1/users/me/role")
+        mockMvc.perform(put("/users/me/role")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\": \"proprietaire\"}"))
@@ -147,7 +147,7 @@ class UserIntegrationTest {
                 .andExpect(jsonPath("$.role").value("proprietaire"));
 
         // 2. Tentative de passage à 'admin' -> 403 FORBIDDEN (Contrat API §3)
-        mockMvc.perform(put("/v1/users/me/role")
+        mockMvc.perform(put("/users/me/role")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\": \"admin\"}"))
@@ -155,7 +155,7 @@ class UserIntegrationTest {
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         // 3. Rôle inexistant -> 400 VALIDATION_ERROR
-        mockMvc.perform(put("/v1/users/me/role")
+        mockMvc.perform(put("/users/me/role")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\": \"super_hacker\"}"))
@@ -165,7 +165,7 @@ class UserIntegrationTest {
     }
 
     @Test
-    @DisplayName("V2 : POST /v1/users/me/photo upload multipart valide (200) et rejet MIME invalide (400)")
+    @DisplayName("V2 : POST /users/me/photo upload multipart valide (200) et rejet MIME invalide (400)")
     void verifierUploadPhotoProfil() throws Exception {
         MockMultipartFile validPhoto = new MockMultipartFile(
                 "photo",
@@ -174,7 +174,7 @@ class UserIntegrationTest {
                 "fake-jpeg-binary-content".getBytes(StandardCharsets.UTF_8)
         );
 
-        mockMvc.perform(multipart("/v1/users/me/photo")
+        mockMvc.perform(multipart("/users/me/photo")
                         .file(validPhoto)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
                 .andExpect(status().isOk())
@@ -187,7 +187,7 @@ class UserIntegrationTest {
                 "malicious-binary".getBytes(StandardCharsets.UTF_8)
         );
 
-        mockMvc.perform(multipart("/v1/users/me/photo")
+        mockMvc.perform(multipart("/users/me/photo")
                         .file(invalidFile)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
                 .andExpect(status().isBadRequest())
@@ -196,7 +196,7 @@ class UserIntegrationTest {
     }
 
     @Test
-    @DisplayName("V2 : POST /v1/users/me/kyc soumission complète NNI + 3 fichiers et traçabilité SHA-256")
+    @DisplayName("V2 : POST /users/me/kyc soumission complète NNI + 3 fichiers et traçabilité SHA-256")
     void verifierSoumissionKyc() throws Exception {
         MockMultipartFile recto = new MockMultipartFile(
                 "recto",
@@ -217,7 +217,7 @@ class UserIntegrationTest {
                 "contenu-selfie-image".getBytes(StandardCharsets.UTF_8)
         );
 
-        mockMvc.perform(multipart("/v1/users/me/kyc")
+        mockMvc.perform(multipart("/users/me/kyc")
                         .file(recto)
                         .file(verso)
                         .file(selfie)
@@ -241,9 +241,9 @@ class UserIntegrationTest {
     }
 
     @Test
-    @DisplayName("V2 : PUT /v1/users/me/device enregistrement sans doublon du token push FCM/APNs")
+    @DisplayName("V2 : PUT /users/me/device enregistrement sans doublon du token push FCM/APNs")
     void verifierEnregistrementDeviceToken() throws Exception {
-        mockMvc.perform(put("/v1/users/me/device")
+        mockMvc.perform(put("/users/me/device")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"device_token\": \"fcm-token-abc-123\"}"))
@@ -251,7 +251,7 @@ class UserIntegrationTest {
                 .andExpect(jsonPath("$.message").value("Device token enregistré"));
 
         // Deuxième appel avec le même token -> pas de doublon
-        mockMvc.perform(put("/v1/users/me/device")
+        mockMvc.perform(put("/users/me/device")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"device_token\": \"fcm-token-abc-123\"}"))

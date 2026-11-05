@@ -146,14 +146,14 @@ class PropertyIntegrationTest {
                 """;
 
         // 1. Sans token -> 401 UNAUTHORIZED
-        mockMvc.perform(post("/v1/properties")
+        mockMvc.perform(post("/properties")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createPayload))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         // 2. Création par le propriétaire -> 201 Created + référence FM-AAAA-NNNNN
-        MvcResult createRes = mockMvc.perform(post("/v1/properties")
+        MvcResult createRes = mockMvc.perform(post("/properties")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createPayload))
@@ -170,16 +170,16 @@ class PropertyIntegrationTest {
         assertTrue(ref.matches("^FM-\\d{4}-\\d{5,}$"), "La référence doit respecter le format FM-AAAA-NNNNN: " + ref);
 
         // 3. Un bien 'soumis' (non publié) est invisible pour un tiers (404), mais visible pour son propriétaire (200)
-        mockMvc.perform(get("/v1/properties/" + propertyId)
+        mockMvc.perform(get("/properties/" + propertyId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherUserToken))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(get("/v1/properties/" + propertyId)
+        mockMvc.perform(get("/properties/" + propertyId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isOk());
 
         // 4. Modification par un autre utilisateur -> 403 FORBIDDEN (EX-002)
-        mockMvc.perform(put("/v1/properties/" + propertyId)
+        mockMvc.perform(put("/properties/" + propertyId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherUserToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"prix\": 1000}"))
@@ -187,7 +187,7 @@ class PropertyIntegrationTest {
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         // 5. Modification par le propriétaire -> 200 OK
-        mockMvc.perform(put("/v1/properties/" + propertyId)
+        mockMvc.perform(put("/properties/" + propertyId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"prix\": 27500000}"))
@@ -195,7 +195,7 @@ class PropertyIntegrationTest {
                 .andExpect(jsonPath("$.prix").value(27500000));
 
         // 6. Publication par l'administrateur -> 200 OK
-        mockMvc.perform(patch("/v1/properties/" + propertyId + "/status")
+        mockMvc.perform(patch("/properties/" + propertyId + "/status")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\": \"publie\", \"est_verifie\": true, \"est_vip\": true}"))
@@ -204,7 +204,7 @@ class PropertyIntegrationTest {
                 .andExpect(jsonPath("$.est_verifie").value(true));
 
         // 7. Consultation publique : compteur de vues incrémenté + floutage GPS anti-contournement (EX-030)
-        MvcResult publicDetailRes = mockMvc.perform(get("/v1/properties/" + propertyId))
+        MvcResult publicDetailRes = mockMvc.perform(get("/properties/" + propertyId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.proprietaire.nom").value("Sidi"))
                 .andExpect(jsonPath("$.proprietaire.telephone").doesNotExist())
@@ -220,7 +220,7 @@ class PropertyIntegrationTest {
         assertEquals("Tevragh Zeina", publicJson.get("adresse").asText(), "L'adresse exacte doit être masquée au niveau public");
 
         // Deuxième consultation -> nombre_vues incrémenté de +1
-        mockMvc.perform(get("/v1/properties/" + propertyId))
+        mockMvc.perform(get("/properties/" + propertyId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre_vues").value(views1 + 1));
     }
@@ -250,8 +250,8 @@ class PropertyIntegrationTest {
                 -17.0500
         );
 
-        // Recherche PostGIS /v1/properties/nearby dans un rayon de 3 km autour de (18.0900, -15.9700)
-        MvcResult nearbyRes = mockMvc.perform(get("/v1/properties/nearby")
+        // Recherche PostGIS /properties/nearby dans un rayon de 3 km autour de (18.0900, -15.9700)
+        MvcResult nearbyRes = mockMvc.perform(get("/properties/nearby")
                         .param("lat", "18.0900")
                         .param("lng", "-15.9700")
                         .param("rayon_km", "3"))
@@ -264,7 +264,7 @@ class PropertyIntegrationTest {
         assertTrue(!nearbyBody.contains(idLoin), "Le bien situé à Nouadhibou (~340km) ne doit pas remonter dans un rayon de 3km");
 
         // Recherche plein texte ?q=Nouadhibou + filtre ville
-        MvcResult searchRes = mockMvc.perform(get("/v1/properties")
+        MvcResult searchRes = mockMvc.perform(get("/properties")
                         .param("ville", "Nouadhibou")
                         .param("q", "Distant"))
                 .andExpect(status().isOk())
@@ -276,7 +276,7 @@ class PropertyIntegrationTest {
     }
 
     @Test
-    @DisplayName("V3 : Upload de photos (POST /v1/properties/:id/photos) : 201 Created et rejet > 5 Mo (413 FILE_TOO_LARGE)")
+    @DisplayName("V3 : Upload de photos (POST /properties/:id/photos) : 201 Created et rejet > 5 Mo (413 FILE_TOO_LARGE)")
     void verifierUploadPhotosBien() throws Exception {
         String propertyId = creerEtPublierBien(
                 "Terrain Photo Test",
@@ -301,7 +301,7 @@ class PropertyIntegrationTest {
                 "img-bytes-2".getBytes(StandardCharsets.UTF_8)
         );
 
-        mockMvc.perform(multipart("/v1/properties/" + propertyId + "/photos")
+        mockMvc.perform(multipart("/properties/" + propertyId + "/photos")
                         .file(p1)
                         .file(p2)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
@@ -317,7 +317,7 @@ class PropertyIntegrationTest {
                 sixMb
         );
 
-        mockMvc.perform(multipart("/v1/properties/" + propertyId + "/photos")
+        mockMvc.perform(multipart("/properties/" + propertyId + "/photos")
                         .file(oversized)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isPayloadTooLarge())
@@ -325,7 +325,7 @@ class PropertyIntegrationTest {
     }
 
     @Test
-    @DisplayName("V3 : Mes biens (/v1/users/me/properties) et Favoris (POST / GET / DELETE /v1/users/me/favorites)")
+    @DisplayName("V3 : Mes biens (/users/me/properties) et Favoris (POST / GET / DELETE /users/me/favorites)")
     void verifierMesBiensEtFavoris() throws Exception {
         String propId = creerEtPublierBien(
                 "Bureau Favori Test",
@@ -337,8 +337,8 @@ class PropertyIntegrationTest {
                 -15.9650
         );
 
-        // 1. Le propriétaire retrouve son bien dans GET /v1/users/me/properties
-        mockMvc.perform(get("/v1/users/me/properties")
+        // 1. Le propriétaire retrouve son bien dans GET /users/me/properties
+        mockMvc.perform(get("/users/me/properties")
                         .param("status", "publie")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isOk())
@@ -346,12 +346,12 @@ class PropertyIntegrationTest {
                 .andExpect(jsonPath("$.data[0].id").value(propId));
 
         // 2. L'autre utilisateur ajoute ce bien à ses favoris (idempotent)
-        mockMvc.perform(post("/v1/users/me/favorites/" + propId)
+        mockMvc.perform(post("/users/me/favorites/" + propId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherUserToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.est_favori").value(true));
 
-        mockMvc.perform(post("/v1/users/me/favorites/" + propId)
+        mockMvc.perform(post("/users/me/favorites/" + propId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherUserToken))
                 .andExpect(status().isOk());
 
@@ -359,7 +359,7 @@ class PropertyIntegrationTest {
         assertEquals(1, bienAfterAdd.getFavoris(), "Le compteur favoris du bien doit valoir 1 malgré le double appel");
 
         // 3. Liste des favoris -> contient le bien avec est_favori = true
-        mockMvc.perform(get("/v1/users/me/favorites")
+        mockMvc.perform(get("/users/me/favorites")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherUserToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
@@ -367,13 +367,13 @@ class PropertyIntegrationTest {
                 .andExpect(jsonPath("$.data[0].est_favori").value(true));
 
         // 4. Le détail du bien affiche également est_favori = true pour cet utilisateur
-        mockMvc.perform(get("/v1/properties/" + propId)
+        mockMvc.perform(get("/properties/" + propId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherUserToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.est_favori").value(true));
 
         // 5. Suppression du favori -> compteur repasse à 0 et liste vide
-        mockMvc.perform(delete("/v1/users/me/favorites/" + propId)
+        mockMvc.perform(delete("/users/me/favorites/" + propId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherUserToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.est_favori").value(false));
@@ -381,7 +381,7 @@ class PropertyIntegrationTest {
         Bien bienAfterRemove = bienRepository.findById(UUID.fromString(propId)).orElseThrow();
         assertEquals(0, bienAfterRemove.getFavoris());
 
-        mockMvc.perform(get("/v1/users/me/favorites")
+        mockMvc.perform(get("/users/me/favorites")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherUserToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0));
@@ -411,7 +411,7 @@ class PropertyIntegrationTest {
                 }
                 """, titre, titre, type, transaction, prix, ville, lat, lng);
 
-        MvcResult res = mockMvc.perform(post("/v1/properties")
+        MvcResult res = mockMvc.perform(post("/properties")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -420,7 +420,7 @@ class PropertyIntegrationTest {
 
         String id = objectMapper.readTree(res.getResponse().getContentAsString()).get("id").asText();
 
-        mockMvc.perform(patch("/v1/properties/" + id + "/status")
+        mockMvc.perform(patch("/properties/" + id + "/status")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\": \"publie\", \"est_verifie\": true}"))

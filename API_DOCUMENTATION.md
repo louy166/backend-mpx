@@ -11,52 +11,52 @@
 
 1. [Conventions Générales & Configuration](#1-conventions-générales--configuration)
 2. [Flux d'Authentification OTP (Vue d'ensemble)](#2-flux-dauthentification-otp-vue-densemble)
-3. [Endpoints d'Authentification (`/v1/auth`)](#3-endpoints-dauthentification-v1auth)
-   - [3.1 Demander un code OTP (`POST /v1/auth/request-otp`)](#31-demander-un-code-otp)
-   - [3.2 Vérifier le code OTP & Se connecter (`POST /v1/auth/verify-otp`)](#32-vérifier-le-code-otp--se-connecter)
-   - [3.3 Rafraîchir la session (`POST /v1/auth/refresh`)](#33-rafraîchir-la-session-rotation-du-refresh-token)
-   - [3.4 Fermer la session (`POST /v1/auth/logout`)](#34-fermer-la-session)
-4. [Endpoints Utilisateurs, Profils, Rôles & KYC (`/v1/users/me`)](#4-endpoints-utilisateurs-profils-rôles--kyc-v1usersme)
-   - [4.1 Récupérer mon profil (`GET /v1/users/me`)](#41-récupérer-mon-profil)
-   - [4.2 Mettre à jour mon profil (`PUT /v1/users/me`)](#42-mettre-à-jour-mon-profil)
-   - [4.3 Téléverser ma photo de profil (`POST /v1/users/me/photo`)](#43-téléverser-ma-photo-de-profil)
-   - [4.4 Changer de rôle (`PUT /v1/users/me/role`)](#44-changer-de-rôle)
-   - [4.5 Soumettre les documents KYC (`POST /v1/users/me/kyc`)](#45-soumettre-les-documents-kyc)
-   - [4.6 Enregistrer un token push FCM/APNs (`PUT /v1/users/me/device`)](#46-enregistrer-un-token-push-fcmapns)
-5. [Endpoints Biens Immobiliers, Recherche PostGIS & Favoris (`/v1/properties` & `/v1/users/me`)](#5-endpoints-biens-immobiliers-recherche-postgis--favoris-v1properties--v1usersme)
-   - [5.1 Catalogue public & recherche multicritère (`GET /v1/properties`)](#51-catalogue-public--recherche-multicritère)
-   - [5.2 Biens en vedette (`GET /v1/properties/featured`)](#52-biens-en-vedette)
-   - [5.3 Biens à proximité GPS PostGIS (`GET /v1/properties/nearby`)](#53-biens-à-proximité-gps-postgis)
-   - [5.4 Détail complet d'un bien (`GET /v1/properties/:id`)](#54-détail-complet-dun-bien)
-   - [5.5 Créer un bien (`POST /v1/properties`)](#55-créer-un-bien)
-   - [5.6 Modifier un bien (`PUT /v1/properties/:id`)](#56-modifier-un-bien)
-   - [5.7 Téléverser des photos de bien (`POST /v1/properties/:id/photos`)](#57-téléverser-des-photos-de-bien)
-   - [5.8 Modérer / Publier le statut d'un bien (`PATCH /v1/properties/:id/status`)](#58-modérer--publier-le-statut-dun-bien)
-   - [5.9 Lister mes biens (`GET /v1/users/me/properties`)](#59-lister-mes-biens)
-   - [5.10 Gérer mes favoris (`POST`, `DELETE`, `GET /v1/users/me/favorites`)](#510-gérer-mes-favoris)
-   - [5.11 Téléverser un document foncier (`POST /v1/properties/:id/documents`)](#511-téléverser-un-document-foncier)
-6. [Endpoints Déverrouillages des Coordonnées (`/v1/properties/:id/unlock` & `/v1/users/me/unlocks`)](#6-endpoints-déverrouillages-des-coordonnées)
-   - [6.1 Déverrouiller les coordonnées d'un bien (`POST /v1/properties/:id/unlock`)](#61-déverrouiller-les-coordonnées-dun-bien)
-   - [6.2 Historique de mes déverrouillages (`GET /v1/users/me/unlocks`)](#62-historique-de-mes-déverrouillages)
-7. [Endpoints Notifications In-App (`/v1/notifications`)](#7-endpoints-notifications-in-app-v1notifications)
-   - [7.1 Lister mes notifications (`GET /v1/notifications`)](#71-lister-mes-notifications)
-   - [7.2 Marquer une notification comme lue (`PATCH /v1/notifications/:id/read`)](#72-marquer-une-notification-comme-lue)
-   - [7.3 Tout marquer comme lu (`POST /v1/notifications/read-all`)](#73-tout-marquer-comme-lu)
-8. [Endpoints Abonnements, Plans & Factures (`/v1/plans`, `/v1/subscriptions` & `/v1/users/me`)](#8-endpoints-abonnements-plans--factures)
-   - [8.1 Liste publique des plans (`GET /v1/plans`)](#81-liste-publique-des-plans)
-   - [8.2 Souscrire à un plan (`POST /v1/subscriptions`)](#82-souscrire-à-un-plan)
-   - [8.3 Consulter mon abonnement actif (`GET /v1/users/me/subscription`)](#83-consulter-mon-abonnement-actif)
-   - [8.4 Historique de mes factures (`GET /v1/users/me/invoices`)](#84-historique-de-mes-factures)
-9. [Endpoints Mandats Immobiliers (`/v1/mandats`)](#9-endpoints-mandats-immobiliers-v1mandats)
-   - [9.1 Lister mes mandats (`GET /v1/mandats`)](#91-lister-mes-mandats)
-   - [9.2 Créer un mandat (`POST /v1/mandats`)](#92-créer-un-mandat)
-   - [9.3 Modifier le statut d'un mandat (`PATCH /v1/mandats/:id/status`)](#93-modifier-le-statut-dun-mandat)
-10. [Endpoints Opérations & Missions Terrain (`/v1/missions`)](#10-endpoints-opérations--missions-terrain-v1missions)
-    - [10.1 Lister les missions (`GET /v1/missions`)](#101-lister-les-missions)
-    - [10.2 Assigner une mission terrain (`POST /v1/missions`)](#102-assigner-une-mission-terrain-back-office)
-    - [10.3 Détail d'une mission & bien associé (`GET /v1/missions/:id`)](#103-détail-dune-mission--bien-associé)
-    - [10.4 Exécuter / Clôturer une mission (`PATCH /v1/missions/:id`)](#104-exécuter--clôturer-une-mission)
-    - [10.5 Téléverser les photos de vérification (`POST /v1/missions/:id/photos`)](#105-téléverser-les-photos-de-vérification)
+3. [Endpoints d'Authentification (`/auth`)](#3-endpoints-dauthentification-auth)
+   - [3.1 Demander un code OTP (`POST /auth/request-otp`)](#31-demander-un-code-otp)
+   - [3.2 Vérifier le code OTP & Se connecter (`POST /auth/verify-otp`)](#32-vérifier-le-code-otp--se-connecter)
+   - [3.3 Rafraîchir la session (`POST /auth/refresh`)](#33-rafraîchir-la-session-rotation-du-refresh-token)
+   - [3.4 Fermer la session (`POST /auth/logout`)](#34-fermer-la-session)
+4. [Endpoints Utilisateurs, Profils, Rôles & KYC (`/users/me`)](#4-endpoints-utilisateurs-profils-rôles--kyc-usersme)
+   - [4.1 Récupérer mon profil (`GET /users/me`)](#41-récupérer-mon-profil)
+   - [4.2 Mettre à jour mon profil (`PUT /users/me`)](#42-mettre-à-jour-mon-profil)
+   - [4.3 Téléverser ma photo de profil (`POST /users/me/photo`)](#43-téléverser-ma-photo-de-profil)
+   - [4.4 Changer de rôle (`PUT /users/me/role`)](#44-changer-de-rôle)
+   - [4.5 Soumettre les documents KYC (`POST /users/me/kyc`)](#45-soumettre-les-documents-kyc)
+   - [4.6 Enregistrer un token push FCM/APNs (`PUT /users/me/device`)](#46-enregistrer-un-token-push-fcmapns)
+5. [Endpoints Biens Immobiliers, Recherche PostGIS & Favoris (`/properties` & `/users/me`)](#5-endpoints-biens-immobiliers-recherche-postgis--favoris-v1properties--usersme)
+   - [5.1 Catalogue public & recherche multicritère (`GET /properties`)](#51-catalogue-public--recherche-multicritère)
+   - [5.2 Biens en vedette (`GET /properties/featured`)](#52-biens-en-vedette)
+   - [5.3 Biens à proximité GPS PostGIS (`GET /properties/nearby`)](#53-biens-à-proximité-gps-postgis)
+   - [5.4 Détail complet d'un bien (`GET /properties/:id`)](#54-détail-complet-dun-bien)
+   - [5.5 Créer un bien (`POST /properties`)](#55-créer-un-bien)
+   - [5.6 Modifier un bien (`PUT /properties/:id`)](#56-modifier-un-bien)
+   - [5.7 Téléverser des photos de bien (`POST /properties/:id/photos`)](#57-téléverser-des-photos-de-bien)
+   - [5.8 Modérer / Publier le statut d'un bien (`PATCH /properties/:id/status`)](#58-modérer--publier-le-statut-dun-bien)
+   - [5.9 Lister mes biens (`GET /users/me/properties`)](#59-lister-mes-biens)
+   - [5.10 Gérer mes favoris (`POST`, `DELETE`, `GET /users/me/favorites`)](#510-gérer-mes-favoris)
+   - [5.11 Téléverser un document foncier (`POST /properties/:id/documents`)](#511-téléverser-un-document-foncier)
+6. [Endpoints Déverrouillages des Coordonnées (`/properties/:id/unlock` & `/users/me/unlocks`)](#6-endpoints-déverrouillages-des-coordonnées)
+   - [6.1 Déverrouiller les coordonnées d'un bien (`POST /properties/:id/unlock`)](#61-déverrouiller-les-coordonnées-dun-bien)
+   - [6.2 Historique de mes déverrouillages (`GET /users/me/unlocks`)](#62-historique-de-mes-déverrouillages)
+7. [Endpoints Notifications In-App (`/notifications`)](#7-endpoints-notifications-in-app-notifications)
+   - [7.1 Lister mes notifications (`GET /notifications`)](#71-lister-mes-notifications)
+   - [7.2 Marquer une notification comme lue (`PATCH /notifications/:id/read`)](#72-marquer-une-notification-comme-lue)
+   - [7.3 Tout marquer comme lu (`POST /notifications/read-all`)](#73-tout-marquer-comme-lu)
+8. [Endpoints Abonnements, Plans & Factures (`/plans`, `/subscriptions` & `/users/me`)](#8-endpoints-abonnements-plans--factures)
+   - [8.1 Liste publique des plans (`GET /plans`)](#81-liste-publique-des-plans)
+   - [8.2 Souscrire à un plan (`POST /subscriptions`)](#82-souscrire-à-un-plan)
+   - [8.3 Consulter mon abonnement actif (`GET /users/me/subscription`)](#83-consulter-mon-abonnement-actif)
+   - [8.4 Historique de mes factures (`GET /users/me/invoices`)](#84-historique-de-mes-factures)
+9. [Endpoints Mandats Immobiliers (`/mandats`)](#9-endpoints-mandats-immobiliers-mandats)
+   - [9.1 Lister mes mandats (`GET /mandats`)](#91-lister-mes-mandats)
+   - [9.2 Créer un mandat (`POST /mandats`)](#92-créer-un-mandat)
+   - [9.3 Modifier le statut d'un mandat (`PATCH /mandats/:id/status`)](#93-modifier-le-statut-dun-mandat)
+10. [Endpoints Opérations & Missions Terrain (`/missions`)](#10-endpoints-opérations--missions-terrain-missions)
+    - [10.1 Lister les missions (`GET /missions`)](#101-lister-les-missions)
+    - [10.2 Assigner une mission terrain (`POST /missions`)](#102-assigner-une-mission-terrain-back-office)
+    - [10.3 Détail d'une mission & bien associé (`GET /missions/:id`)](#103-détail-dune-mission--bien-associé)
+    - [10.4 Exécuter / Clôturer une mission (`PATCH /missions/:id`)](#104-exécuter--clôturer-une-mission)
+    - [10.5 Téléverser les photos de vérification (`POST /missions/:id/photos`)](#105-téléverser-les-photos-de-vérification)
 11. [Documentation Interactive OpenAPI / Swagger UI (`/api/docs`)](#11-documentation-interactive-openapi--swagger-ui-apidocs)
 12. [Structure des Tokens JWT & Objet `User`](#12-structure-des-tokens-jwt--objet-user)
 13. [Format Standardisé des Erreurs & Localisation (`fr` / `ar`)](#13-format-standardisé-des-erreurs--localisation-fr--ar)
@@ -69,8 +69,8 @@
 ### URLs de base
 | Environnement | Base URL |
 | :--- | :--- |
-| **Développement local** | `http://localhost:8080/v1` *(supporte également les alias sans `/v1` sur `/auth/*`, `/users/*`, `/properties/*`, `/notifications/*`, `/plans`, `/subscriptions`, `/mandats/*`, `/missions/*`, ainsi que Swagger UI sur `http://localhost:8080/api/docs`)* |
-| **Production** | `https://api.fonciermauritanie.mr/v1` |
+| **Développement local** | `http://localhost:8080` *(Swagger UI : `http://localhost:8080/api/docs`)* |
+| **Production** | `https://api.fonciermauritanie.mr` |
 
 > **Attention dans Postman / Insomnia :** Veillez à ne pas laisser d'espace à la fin de l'URL (ex. `%20`).
 
@@ -96,32 +96,32 @@ L'authentification s'effectue **sans mot de passe** en 2 étapes par SMS OTP. Si
 sequenceDiagram
     autonumber
     participant App as Client HTTP
-    participant API as Backend API (/v1/auth)
+    participant API as Backend API (/auth)
     participant DB as PostgreSQL
 
-    App->>API: POST /v1/auth/request-otp { "telephone": "+22237123456" }
+    App->>API: POST /auth/request-otp { "telephone": "+22237123456" }
     API-->>App: 200 OK { "message": "OTP envoyé", "expires_in": 300 }
     
     Note over App,API: En environnement de dev : le code OTP est affiché dans la console backend<br/>et le code fixe "123456" est accepté.
 
-    App->>API: POST /v1/auth/verify-otp { "telephone": "+22237123456", "otp": "123456" }
+    App->>API: POST /auth/verify-otp { "telephone": "+22237123456", "otp": "123456" }
     API->>DB: Recherche ou auto-création de l'utilisateur
     API-->>App: 200 OK { "access_token", "refresh_token", "user": { ... } }
 
     Note over App,API: Lorsque l'access_token expire (401 UNAUTHORIZED) :
-    App->>API: POST /v1/auth/refresh { "refresh_token": "<ancien_refresh_token>" }
+    App->>API: POST /auth/refresh { "refresh_token": "<ancien_refresh_token>" }
     API-->>App: 200 OK { "access_token": "<nouveau>", "refresh_token": "<nouveau>" }
 ```
 
 ---
 
-## 3. Endpoints d'Authentification (`/v1/auth`)
+## 3. Endpoints d'Authentification (`/auth`)
 
 ### 3.1 Demander un code OTP
 
 Génère et envoie un code OTP à 6 chiffres valable **5 minutes (300 secondes)**.
 
-* **Méthode & URL :** `POST /v1/auth/request-otp`
+* **Méthode & URL :** `POST /auth/request-otp`
 * **Accès :** Public
 * **Rate Limiting :** Maximum **3 demandes par minute** et par numéro de téléphone. Au-delà, l'API retourne `429 Too Many Requests` avec le header `Retry-After` (en secondes).
 
@@ -143,7 +143,7 @@ Génère et envoie un code OTP à 6 chiffres valable **5 minutes (300 secondes)*
 
 #### Exemple d'appel (`cURL`)
 ```bash
-curl -X POST http://localhost:8080/v1/auth/request-otp \
+curl -X POST http://localhost:8080/auth/request-otp \
   -H "Content-Type: application/json" \
   -H "Accept-Language: fr" \
   -d '{"telephone": "+22237123456"}'
@@ -155,7 +155,7 @@ curl -X POST http://localhost:8080/v1/auth/request-otp \
 
 Vérifie le code OTP à 6 chiffres, crée automatiquement l'utilisateur s'il s'agit de sa première connexion, et retourne le couple de jetons JWT ainsi que le profil utilisateur complet.
 
-* **Méthode & URL :** `POST /v1/auth/verify-otp`
+* **Méthode & URL :** `POST /auth/verify-otp`
 * **Accès :** Public
 
 #### Mode Développement (`dev`)
@@ -200,9 +200,9 @@ Vérifie le code OTP à 6 chiffres, crée automatiquement l'utilisateur s'il s'a
 
 Permet d'obtenir un nouvel `access_token` (1h) et un nouveau `refresh_token` (30j) sans redemander de code SMS à l'utilisateur.
 
-* **Méthode & URL :** `POST /v1/auth/refresh`
+* **Méthode & URL :** `POST /auth/refresh`
 * **Accès :** Public (authentifié par le `refresh_token` fourni dans le corps)
-* **Règle de sécurité importante (Rotation stricte) :** Chaque `refresh_token` est à **usage unique**. Dès qu'il est utilisé sur `/v1/auth/refresh`, il est immédiatement invalidé et remplacé par le nouveau `refresh_token` retourné dans la réponse.
+* **Règle de sécurité importante (Rotation stricte) :** Chaque `refresh_token` est à **usage unique**. Dès qu'il est utilisé sur `/auth/refresh`, il est immédiatement invalidé et remplacé par le nouveau `refresh_token` retourné dans la réponse.
 
 #### Corps de la requête (Request Body)
 ```json
@@ -225,7 +225,7 @@ Permet d'obtenir un nouvel `access_token` (1h) et un nouveau `refresh_token` (30
 
 Révoque immédiatement le `refresh_token` côté serveur.
 
-* **Méthode & URL :** `POST /v1/auth/logout`
+* **Méthode & URL :** `POST /auth/logout`
 * **Accès :** Public / Authentifié
 
 #### Corps de la requête (Request Body)
@@ -244,23 +244,23 @@ Révoque immédiatement le `refresh_token` côté serveur.
 
 ---
 
-## 4. Endpoints Utilisateurs, Profils, Rôles & KYC (`/v1/users/me`)
+## 4. Endpoints Utilisateurs, Profils, Rôles & KYC (`/users/me`)
 
 > **Authentification requise :** Tous les endpoints ci-dessous exigent le header `Authorization: Bearer <access_token>`.
 
 ### 4.1 Récupérer mon profil
-* **Méthode & URL :** `GET /v1/users/me`
+* **Méthode & URL :** `GET /users/me`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 
 ```bash
-curl -X GET http://localhost:8080/v1/users/me \
+curl -X GET http://localhost:8080/users/me \
   -H "Authorization: Bearer <access_token>"
 ```
 
 ---
 
 ### 4.2 Mettre à jour mon profil
-* **Méthode & URL :** `PUT /v1/users/me`
+* **Méthode & URL :** `PUT /users/me`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 
 ```json
@@ -275,11 +275,11 @@ curl -X GET http://localhost:8080/v1/users/me \
 ---
 
 ### 4.3 Téléverser ma photo de profil
-* **Méthode & URL :** `POST /v1/users/me/photo`
+* **Méthode & URL :** `POST /users/me/photo`
 * **Content-Type :** `multipart/form-data` (champ `photo`, `image/jpeg`, `image/png` ou `image/webp`, max **10 Mo**)
 
 ```bash
-curl -X POST http://localhost:8080/v1/users/me/photo \
+curl -X POST http://localhost:8080/users/me/photo \
   -H "Authorization: Bearer <access_token>" \
   -F "photo=@/chemin/vers/avatar.jpg"
 ```
@@ -287,7 +287,7 @@ curl -X POST http://localhost:8080/v1/users/me/photo \
 ---
 
 ### 4.4 Changer de rôle
-* **Méthode & URL :** `PUT /v1/users/me/role`
+* **Méthode & URL :** `PUT /users/me/role`
 * **Rôles autorisés :** `particulier`, `proprietaire`, `apporteur`, `agent_terrain`, `negociateur`, `verificateur`, `gestionnaire_locatif`
 * **Sécurité :** Toute tentative d'envoyer `{"role": "admin"}` retourne **`403 FORBIDDEN`**.
 
@@ -300,11 +300,11 @@ curl -X POST http://localhost:8080/v1/users/me/photo \
 ---
 
 ### 4.5 Soumettre les documents KYC
-* **Méthode & URL :** `POST /v1/users/me/kyc`
+* **Méthode & URL :** `POST /users/me/kyc`
 * **Content-Type :** `multipart/form-data` (`nni` à 10 chiffres + fichiers `recto`, `verso`, `selfie`)
 
 ```bash
-curl -X POST http://localhost:8080/v1/users/me/kyc \
+curl -X POST http://localhost:8080/users/me/kyc \
   -H "Authorization: Bearer <access_token>" \
   -F "nni=1234567890" \
   -F "recto=@/chemin/vers/cni_recto.jpg" \
@@ -315,7 +315,7 @@ curl -X POST http://localhost:8080/v1/users/me/kyc \
 ---
 
 ### 4.6 Enregistrer un token push FCM/APNs
-* **Méthode & URL :** `PUT /v1/users/me/device`
+* **Méthode & URL :** `PUT /users/me/device`
 
 ```json
 {
@@ -325,7 +325,7 @@ curl -X POST http://localhost:8080/v1/users/me/kyc \
 
 ---
 
-## 5. Endpoints Biens Immobiliers, Recherche PostGIS & Favoris (`/v1/properties` & `/v1/users/me`)
+## 5. Endpoints Biens Immobiliers, Recherche PostGIS & Favoris (`/properties` & `/users/me`)
 
 > **Jeu de données de démonstration (Seed) :** Au démarrage en environnement de développement (`app.seed.enabled=true`), si aucun bien publié n'est présent, le serveur génère automatiquement **10 biens immobiliers réalistes** (Nouakchott & Nouadhibou) avec coordonnées PostGIS et photos.
 
@@ -333,7 +333,7 @@ curl -X POST http://localhost:8080/v1/users/me/kyc \
 
 Retourne la liste paginée des biens au statut `publie`. Si un header `Authorization: Bearer <access_token>` est fourni, le booléen `est_favori` est calculé pour l'utilisateur connecté.
 
-* **Méthode & URL :** `GET /v1/properties`
+* **Méthode & URL :** `GET /properties`
 * **Accès :** Public (JWT optionnel)
 
 #### Paramètres de requête (Query Params)
@@ -355,7 +355,7 @@ Retourne la liste paginée des biens au statut `publie`. Si un header `Authoriza
 
 #### Exemple d'appel (`cURL`)
 ```bash
-curl -X GET "http://localhost:8080/v1/properties?type=maison&transaction=vente&ville=Nouakchott&tri=prix_asc&page=1&per_page=20"
+curl -X GET "http://localhost:8080/properties?type=maison&transaction=vente&ville=Nouakchott&tri=prix_asc&page=1&per_page=20"
 ```
 
 ---
@@ -364,11 +364,11 @@ curl -X GET "http://localhost:8080/v1/properties?type=maison&transaction=vente&v
 
 Retourne les biens publiés disposant du badge `est_vip = true` ou `est_verifie = true`, triés par priorité VIP puis popularité.
 
-* **Méthode & URL :** `GET /v1/properties/featured`
+* **Méthode & URL :** `GET /properties/featured`
 * **Accès :** Public (JWT optionnel)
 
 ```bash
-curl -X GET "http://localhost:8080/v1/properties/featured?page=1&per_page=10"
+curl -X GET "http://localhost:8080/properties/featured?page=1&per_page=10"
 ```
 
 ---
@@ -377,13 +377,13 @@ curl -X GET "http://localhost:8080/v1/properties/featured?page=1&per_page=10"
 
 Recherche géospatiale indexée (`GIST` sur `geography(Point, 4326)`) autour d'une position GPS, triée par distance réelle croissante (`distance_km`).
 
-* **Méthode & URL :** `GET /v1/properties/nearby?lat=18.0900&lng=-15.9700&rayon_km=5`
+* **Méthode & URL :** `GET /properties/nearby?lat=18.0900&lng=-15.9700&rayon_km=5`
 * **Accès :** Public (JWT optionnel)
 * **Paramètres obligatoires :** `lat` (`-90..90`) et `lng` (`-180..180`)
 * **Paramètres optionnels :** `rayon_km` (défaut `10`), `type`, `transaction`, `page`, `per_page`
 
 ```bash
-curl -X GET "http://localhost:8080/v1/properties/nearby?lat=18.0900&lng=-15.9700&rayon_km=5"
+curl -X GET "http://localhost:8080/properties/nearby?lat=18.0900&lng=-15.9700&rayon_km=5"
 ```
 
 ---
@@ -392,7 +392,7 @@ curl -X GET "http://localhost:8080/v1/properties/nearby?lat=18.0900&lng=-15.9700
 
 Retourne le détail complet d'un bien, incluant l'objet `proprietaire` (sans exposer son numéro de téléphone ni son email avant déverrouillage), la liste `documents`, le compteur `nombre_vues` (**incrémenté automatiquement à chaque appel**) et `est_favori`.
 
-* **Méthode & URL :** `GET /v1/properties/:id`
+* **Méthode & URL :** `GET /properties/:id`
 * **Accès :** Public pour les biens `publie` ; réservé au propriétaire / rôles internes pour les biens en `brouillon` ou `soumis`.
 * **Protection GPS anti-contournement :** La coordonnée `localisation` et l'`adresse` retournées sont floutées (`position_floue` dans un rayon de ~300 m) tant que l'appelant n'est pas le propriétaire, un rôle interne habilité ou détenteur d'un déverrouillage de niveau `N3`.
 
@@ -446,7 +446,7 @@ Retourne le détail complet d'un bien, incluant l'objet `proprietaire` (sans exp
 
 Crée une nouvelle annonce immobilière (`brouillon` par défaut, ou `soumis`), génère automatiquement sa référence unique `FM-AAAA-NNNNN` et calcule sa coordonnée floutée PostGIS.
 
-* **Méthode & URL :** `POST /v1/properties`
+* **Méthode & URL :** `POST /properties`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 
 #### Corps de la requête (Request Body)
@@ -481,11 +481,11 @@ Retourne l'objet `PropertyDetail` complet créé.
 
 Met à jour partiellement un bien existant. Seul le propriétaire du bien (ou un administrateur) est autorisé à effectuer cette opération (`403 FORBIDDEN` sinon).
 
-* **Méthode & URL :** `PUT /v1/properties/:id`
+* **Méthode & URL :** `PUT /properties/:id`
 * **Accès :** Authentifié — Propriétaire uniquement (`Bearer <access_token>`)
 
 ```bash
-curl -X PUT http://localhost:8080/v1/properties/<property_id> \
+curl -X PUT http://localhost:8080/properties/<property_id> \
   -H "Authorization: Bearer <access_token>" \
   -H "Content-Type: application/json" \
   -d '{"prix": 24000000, "status": "soumis"}'
@@ -497,7 +497,7 @@ curl -X PUT http://localhost:8080/v1/properties/<property_id> \
 
 Téléverse une ou plusieurs photos pour un bien immobilier en `multipart/form-data`.
 
-* **Méthode & URL :** `POST /v1/properties/:id/photos`
+* **Méthode & URL :** `POST /properties/:id/photos`
 * **Accès :** Authentifié — Propriétaire uniquement (`Bearer <access_token>`)
 * **Content-Type :** `multipart/form-data`
 * **Champ attendu :** `photos` (1 à N fichiers `image/jpeg`, `image/png` ou `image/webp`)
@@ -515,7 +515,7 @@ Téléverse une ou plusieurs photos pour un bien immobilier en `multipart/form-d
 
 #### Exemple d'appel (`cURL`)
 ```bash
-curl -X POST http://localhost:8080/v1/properties/<property_id>/photos \
+curl -X POST http://localhost:8080/properties/<property_id>/photos \
   -H "Authorization: Bearer <access_token>" \
   -F "photos=@/chemin/vers/photo1.jpg" \
   -F "photos=@/chemin/vers/photo2.jpg"
@@ -527,7 +527,7 @@ curl -X POST http://localhost:8080/v1/properties/<property_id>/photos \
 
 Permet à un `verificateur` ou `admin` de faire évoluer le statut d'un bien (`en_verification`, `verifie`, `publie`, `rejete`, `vendu`, `loue`).
 
-* **Méthode & URL :** `PATCH /v1/properties/:id/status`
+* **Méthode & URL :** `PATCH /properties/:id/status`
 * **Accès :** Authentifié — Rôles `verificateur` ou `admin` uniquement (`403 FORBIDDEN` sinon)
 
 ```json
@@ -545,11 +545,11 @@ Permet à un `verificateur` ou `admin` de faire évoluer le statut d'un bien (`e
 
 Retourne la liste paginée de tous les biens appartenant à l'utilisateur connecté, tous statuts confondus, avec filtre optionnel `?status=`.
 
-* **Méthode & URL :** `GET /v1/users/me/properties?status=brouillon&page=1&per_page=20`
+* **Méthode & URL :** `GET /users/me/properties?status=brouillon&page=1&per_page=20`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 
 ```bash
-curl -X GET "http://localhost:8080/v1/users/me/properties?status=brouillon" \
+curl -X GET "http://localhost:8080/users/me/properties?status=brouillon" \
   -H "Authorization: Bearer <access_token>"
 ```
 
@@ -557,15 +557,15 @@ curl -X GET "http://localhost:8080/v1/users/me/properties?status=brouillon" \
 
 ### 5.10 Gérer mes favoris
 
-* **Ajouter aux favoris :** `POST /v1/users/me/favorites/:propertyId` (idempotent)
+* **Ajouter aux favoris :** `POST /users/me/favorites/:propertyId` (idempotent)
   ```json
   { "message": "Ajouté aux favoris", "est_favori": true }
   ```
-* **Retirer des favoris :** `DELETE /v1/users/me/favorites/:propertyId` (idempotent)
+* **Retirer des favoris :** `DELETE /users/me/favorites/:propertyId` (idempotent)
   ```json
   { "message": "Retiré des favoris", "est_favori": false }
   ```
-* **Lister mes favoris (paginée) :** `GET /v1/users/me/favorites?page=1&per_page=20` -> retourne une `PageResponse<Property>` où chaque bien a `"est_favori": true`.
+* **Lister mes favoris (paginée) :** `GET /users/me/favorites?page=1&per_page=20` -> retourne une `PageResponse<Property>` où chaque bien a `"est_favori": true`.
 
 ---
 
@@ -573,7 +573,7 @@ curl -X GET "http://localhost:8080/v1/users/me/properties?status=brouillon" \
 
 Permet au propriétaire d'un bien (ou à un `admin`) de déposer un justificatif juridique ou technique scellé par empreinte `SHA-256`.
 
-* **Méthode & URL :** `POST /v1/properties/:id/documents` *(alias : `/properties/:id/documents`)*
+* **Méthode & URL :** `POST /properties/:id/documents`
 * **Accès :** Authentifié — Propriétaire du bien ou `admin` (`403 FORBIDDEN` sinon)
 * **Content-Type :** `multipart/form-data`
 * **Champs attendus :**
@@ -581,7 +581,7 @@ Permet au propriétaire d'un bien (ou à un `admin`) de déposer un justificatif
   * `file` *(obligatoire)* : fichier PDF, JPEG, PNG ou WebP (**10 Mo maximum** — `413 FILE_TOO_LARGE` au-delà)
 
 ```bash
-curl -X POST "http://localhost:8080/v1/properties/<bien_id>/documents" \
+curl -X POST "http://localhost:8080/properties/<bien_id>/documents" \
   -H "Authorization: Bearer <access_token>" \
   -F "type=titre_foncier" \
   -F "file=@titre_foncier.pdf"
@@ -600,7 +600,7 @@ curl -X POST "http://localhost:8080/v1/properties/<bien_id>/documents" \
   "verifie": false
 }
 ```
-> **Confidentialité (`GET /v1/properties/:id`) :** Pour les pièces juridiques restreintes (`titre_foncier`, `acte_vente`, `permis_construire`, `autre`), `url` vaut `null` tant que le visiteur n'a pas déverrouillé le bien (`POST /v1/properties/:id/unlock`), tandis que `type`, `nom_fichier` et `verifie` restent affichés.
+> **Confidentialité (`GET /properties/:id`) :** Pour les pièces juridiques restreintes (`titre_foncier`, `acte_vente`, `permis_construire`, `autre`), `url` vaut `null` tant que le visiteur n'a pas déverrouillé le bien (`POST /properties/:id/unlock`), tandis que `type`, `nom_fichier` et `verifie` restent affichés.
 
 ---
 
@@ -608,9 +608,9 @@ curl -X POST "http://localhost:8080/v1/properties/<bien_id>/documents" \
 
 ### 6.1 Déverrouiller les coordonnées d'un bien
 
-Dévoile le téléphone et l'email du propriétaire d'un bien publié, lève le floutage GPS (`N3`) sur `GET /v1/properties/:id`, et notifie le propriétaire in-app.
+Dévoile le téléphone et l'email du propriétaire d'un bien publié, lève le floutage GPS (`N3`) sur `GET /properties/:id`, et notifie le propriétaire in-app.
 
-* **Méthode & URL :** `POST /v1/properties/:id/unlock` *(alias : `/properties/:id/unlock`)*
+* **Méthode & URL :** `POST /properties/:id/unlock`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 * **Règles tarifaires & Idempotence :**
   1. Si le bien a **déjà été déverrouillé** par cet utilisateur (ou s'il en est le propriétaire) : appel idempotent gratuit (`"prix_paye": 0`).
@@ -618,7 +618,7 @@ Dévoile le téléphone et l'email du propriétaire d'un bien publié, lève le 
   3. Sinon : facturation unitaire à l'acte (**`500` MRU** par défaut) avec génération automatique d'une facture `FAC-AAAA-NNNNN`.
 
 ```bash
-curl -X POST "http://localhost:8080/v1/properties/<bien_id>/unlock" \
+curl -X POST "http://localhost:8080/properties/<bien_id>/unlock" \
   -H "Authorization: Bearer <access_token>"
 ```
 
@@ -635,7 +635,7 @@ curl -X POST "http://localhost:8080/v1/properties/<bien_id>/unlock" \
 
 ### 6.2 Historique de mes déverrouillages
 
-* **Méthode & URL :** `GET /v1/users/me/unlocks?page=1&per_page=20` *(alias : `/users/me/unlocks`)*
+* **Méthode & URL :** `GET /users/me/unlocks?page=1&per_page=20`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 
 #### Réponse `200 OK`
@@ -663,11 +663,11 @@ curl -X POST "http://localhost:8080/v1/properties/<bien_id>/unlock" \
 
 ---
 
-## 7. Endpoints Notifications In-App (`/v1/notifications`)
+## 7. Endpoints Notifications In-App (`/notifications`)
 
 ### 7.1 Lister mes notifications
 
-* **Méthode & URL :** `GET /v1/notifications?lu=false&page=1&per_page=20` *(alias : `/notifications`)*
+* **Méthode & URL :** `GET /notifications?lu=false&page=1&per_page=20`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 * **Paramètres optionnels :** `lu` (`true` ou `false`), `page` (défaut `1`), `per_page` (défaut `20`).
 
@@ -699,7 +699,7 @@ curl -X POST "http://localhost:8080/v1/properties/<bien_id>/unlock" \
 
 ### 7.2 Marquer une notification comme lue
 
-* **Méthode & URL :** `PATCH /v1/notifications/:id/read` *(alias : `/notifications/:id/read`)*
+* **Méthode & URL :** `PATCH /notifications/:id/read`
 * **Accès :** Authentifié — Destinataire de la notification uniquement (`404 NOT_FOUND` sinon)
 * **Réponse `200 OK` :** Objet `Notification` mis à jour avec `"lu": true` et `"lu_le"` renseigné.
 
@@ -707,7 +707,7 @@ curl -X POST "http://localhost:8080/v1/properties/<bien_id>/unlock" \
 
 ### 7.3 Tout marquer comme lu
 
-* **Méthode & URL :** `POST /v1/notifications/read-all` *(alias : `/notifications/read-all`)*
+* **Méthode & URL :** `POST /notifications/read-all`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 
 ```json
@@ -723,9 +723,9 @@ curl -X POST "http://localhost:8080/v1/properties/<bien_id>/unlock" \
 
 ### 8.1 Liste publique des plans
 
-* **Méthode & URL :** `GET /v1/plans` *(alias : `/plans`)*
+* **Méthode & URL :** `GET /plans`
 * **Accès :** Public (aucun token requis)
-* **Note sur les quotas :** `-1` signifie **illimité**. Le plafond `limite_annonces` est contrôlé automatiquement lors de `POST /v1/properties`.
+* **Note sur les quotas :** `-1` signifie **illimité**. Le plafond `limite_annonces` est contrôlé automatiquement lors de `POST /properties`.
 
 ```json
 [
@@ -742,7 +742,7 @@ curl -X POST "http://localhost:8080/v1/properties/<bien_id>/unlock" \
 
 Active immédiatement le plan choisi pour 12 mois (sans reconduction tacite automatique), met à jour `user.plan`, génère la facture correspondante (`FAC-AAAA-NNNNN`) et envoie une notification in-app.
 
-* **Méthode & URL :** `POST /v1/subscriptions` *(alias : `/subscriptions`)*
+* **Méthode & URL :** `POST /subscriptions`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 * **Méthodes de paiement acceptées :** `mobile_money` (Sedad / Masrvi / Bankily — requiert `numero_paiement` au format `+222XXXXXXXX`) ou `carte_bancaire`.
 
@@ -777,7 +777,7 @@ Active immédiatement le plan choisi pour 12 mois (sans reconduction tacite auto
 
 ### 8.3 Consulter mon abonnement actif
 
-* **Méthode & URL :** `GET /v1/users/me/subscription` *(alias : `/users/me/subscription`)*
+* **Méthode & URL :** `GET /users/me/subscription`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 * **Comportement :** Retourne l'abonnement actif courant (ou le résumé par défaut du plan `gratuit` si aucune souscription payante n'a encore été effectuée).
 
@@ -787,7 +787,7 @@ Active immédiatement le plan choisi pour 12 mois (sans reconduction tacite auto
 
 Retourne l'historique paginé des factures d'abonnement et de déverrouillage à l'acte de l'utilisateur connecté.
 
-* **Méthode & URL :** `GET /v1/users/me/invoices?page=1&per_page=20` *(alias : `/users/me/invoices`)*
+* **Méthode & URL :** `GET /users/me/invoices?page=1&per_page=20`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 
 ```json
@@ -813,10 +813,10 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 
 ---
 
-## 9. Endpoints Mandats Immobiliers (`/v1/mandats`)
+## 9. Endpoints Mandats Immobiliers (`/mandats`)
 
 ### 9.1 Lister mes mandats
-* **Méthode & URL :** `GET /v1/mandats?status=actif&page=1&per_page=20` *(alias : `/mandats`)*
+* **Méthode & URL :** `GET /mandats?status=actif&page=1&per_page=20`
 * **Accès :** Authentifié (`Bearer <access_token>`)
 * **Filtrage automatique selon le rôle :**
   * `proprietaire` / `particulier` : mandats dont l'utilisateur est le propriétaire.
@@ -852,7 +852,7 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 ```
 
 ### 9.2 Créer un mandat
-* **Méthode & URL :** `POST /v1/mandats` *(alias : `/mandats`)*
+* **Méthode & URL :** `POST /mandats`
 * **Accès :** Authentifié (Propriétaire du bien ou `admin`)
 * **Règles métier :**
   * Crée le mandat directement au statut `actif`, génère une référence séquentielle `MAN-YYYY-XXXXX`, rattache `bien.mandat_id` et envoie une notification in-app à l'agent assigné.
@@ -874,7 +874,7 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 *(Réponse `201 Created` : retourne l'objet `Mandat` créé).*
 
 ### 9.3 Modifier le statut d'un mandat
-* **Méthode & URL :** `PATCH /v1/mandats/:id/status` *(alias : `/mandats/:id/status`)*
+* **Méthode & URL :** `PATCH /mandats/:id/status`
 * **Accès :** Authentifié (Propriétaire du bien, agent assigné ou `admin`)
 * **Comportement :** Met à jour le statut (`actif`, `suspendu`, `resilie`, `expire`). En cas de passage à `resilie` ou `expire`, détache automatiquement `bien.mandat_id` et notifie l'autre partie au contrat.
 
@@ -888,16 +888,16 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 
 ---
 
-## 10. Endpoints Opérations & Missions Terrain (`/v1/missions`)
+## 10. Endpoints Opérations & Missions Terrain (`/missions`)
 
 ### 10.1 Lister les missions
-* **Méthode & URL :** `GET /v1/missions?status=assignee&page=1&per_page=20` *(alias : `/missions`)*
+* **Méthode & URL :** `GET /missions?status=assignee&page=1&per_page=20`
 * **Accès :** Authentifié (`agent_terrain` voit ses missions assignées ; `admin` et `verificateur` voient toutes les missions)
 * **Paramètre optionnel :** `status` (`assignee`, `en_cours`, `terminee`, `annulee`).
 * **Réponse (`200 OK`) :** Enveloppe paginée `PageResponse<Mission>`.
 
 ### 10.2 Assigner une mission terrain (Back-office)
-* **Méthode & URL :** `POST /v1/missions` *(alias : `/missions`)*
+* **Méthode & URL :** `POST /missions`
 * **Accès :** Authentifié (`admin` ou `verificateur` uniquement — `403 FORBIDDEN` sinon)
 * **Comportement :** Crée une mission au statut `assignee` avec référence `MIS-YYYY-XXXXX`. Si le bien était au statut `soumis`, il passe automatiquement en `en_verification`. Notifie l'agent terrain assigné.
 
@@ -913,7 +913,7 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 *(Réponse `201 Created` : retourne l'objet `Mission` complet).*
 
 ### 10.3 Détail d'une mission & bien associé
-* **Méthode & URL :** `GET /v1/missions/:id` *(alias : `/missions/:id`)*
+* **Méthode & URL :** `GET /missions/:id`
 * **Accès :** Authentifié (Agent assigné, `admin` ou `verificateur`)
 * **Particularité :** Inclut l'objet `bien` complet avec ses **coordonnées GPS exactes non floutées** et les coordonnées propriétaire déverrouillées pour permettre l'intervention sur site.
 
@@ -956,7 +956,7 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 ```
 
 ### 10.4 Exécuter / Clôturer une mission
-* **Méthode & URL :** `PATCH /v1/missions/:id` *(alias : `/missions/:id`)*
+* **Méthode & URL :** `PATCH /missions/:id`
 * **Accès :** Authentifié (Agent assigné, `admin` ou `verificateur`)
 * **Comportement :** Met à jour le statut (`assignee`, `en_cours`, `terminee`, `annulee`), le rapport d'inspection, le relevé GPS PostGIS `geography(Point, 4326)` de la visite, la précision GPS en mètres et la checklist JSONB. Lorsque `status` passe à `"terminee"`, renseigne automatiquement `date_realisee` et envoie une notification au propriétaire du bien.
 
@@ -980,7 +980,7 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 *(Réponse `200 OK` : retourne l'objet `Mission` mis à jour).*
 
 ### 10.5 Téléverser les photos de vérification
-* **Méthode & URL :** `POST /v1/missions/:id/photos` *(alias : `/missions/:id/photos`)*
+* **Méthode & URL :** `POST /missions/:id/photos`
 * **Accès :** Authentifié (Agent assigné, `admin` ou `verificateur`)
 * **Content-Type :** `multipart/form-data`
 * **Champ fichier :** `photos` (tableau de fichiers JPEG, PNG ou WebP, max 5 Mo par photo, plafond cumulé de 15 photos par mission).

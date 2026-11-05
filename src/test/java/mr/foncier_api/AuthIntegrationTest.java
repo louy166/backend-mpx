@@ -48,7 +48,7 @@ class AuthIntegrationTest {
     @Test
     @DisplayName("V0 & V1 : Validation du numéro de téléphone mauritanien et format d'erreur VALIDATION_ERROR")
     void verifierValidationFormatTelephone() throws Exception {
-        mockMvc.perform(post("/v1/auth/request-otp")
+        mockMvc.perform(post("/auth/request-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"telephone\": \"06123456\"}"))
                 .andExpect(status().isBadRequest())
@@ -57,12 +57,12 @@ class AuthIntegrationTest {
     }
 
     @Test
-    @DisplayName("V1 : Rate limiting sur /v1/auth/request-otp (max 3 par minute par numéro)")
+    @DisplayName("V1 : Rate limiting sur /auth/request-otp (max 3 par minute par numéro)")
     void verifierRateLimitingOtp() throws Exception {
         String payload = "{\"telephone\": \"+22237998877\"}";
 
         for (int i = 0; i < 3; i++) {
-            mockMvc.perform(post("/v1/auth/request-otp")
+            mockMvc.perform(post("/auth/request-otp")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(payload))
                     .andExpect(status().isOk())
@@ -71,7 +71,7 @@ class AuthIntegrationTest {
         }
 
         // 4e appel dans la même minute -> 429 RATE_LIMITED + Retry-After
-        mockMvc.perform(post("/v1/auth/request-otp")
+        mockMvc.perform(post("/auth/request-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isTooManyRequests())
@@ -84,14 +84,14 @@ class AuthIntegrationTest {
     void verifierParcoursCompletOtpEtRefresh() throws Exception {
         String testPhone = "+22239990002";
         // 1. Demande d'OTP
-        mockMvc.perform(post("/v1/auth/request-otp")
+        mockMvc.perform(post("/auth/request-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"telephone\": \"" + testPhone + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.expires_in").value(300));
 
         // 2. Vérification de l'OTP (auto-création de l'utilisateur)
-        MvcResult verifyResult = mockMvc.perform(post("/v1/auth/verify-otp")
+        MvcResult verifyResult = mockMvc.perform(post("/auth/verify-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"telephone\": \"" + testPhone + "\", \"otp\": \"123456\"}"))
                 .andExpect(status().isOk())
@@ -108,7 +108,7 @@ class AuthIntegrationTest {
         String firstRefreshToken = verifyJson.get("refresh_token").asText();
 
         // 3. Rotation du Refresh Token
-        MvcResult refreshResult = mockMvc.perform(post("/v1/auth/refresh")
+        MvcResult refreshResult = mockMvc.perform(post("/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refresh_token\": \"" + firstRefreshToken + "\"}"))
                 .andExpect(status().isOk())
@@ -117,7 +117,7 @@ class AuthIntegrationTest {
                 .andReturn();
 
         // 4. Réutilisation de l'ancien refresh_token doit échouer en 401 UNAUTHORIZED
-        mockMvc.perform(post("/v1/auth/refresh")
+        mockMvc.perform(post("/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refresh_token\": \"" + firstRefreshToken + "\"}"))
                 .andExpect(status().isUnauthorized())

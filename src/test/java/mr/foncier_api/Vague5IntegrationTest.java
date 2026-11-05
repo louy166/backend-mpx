@@ -127,7 +127,7 @@ class Vague5IntegrationTest {
     }
 
     @Test
-    @DisplayName("V5 §6 : Mandats (POST /v1/mandats, unicité exclusivité 409, GET /v1/mandats par rôle, PATCH /v1/mandats/:id/status)")
+    @DisplayName("V5 §6 : Mandats (POST /mandats, unicité exclusivité 409, GET /mandats par rôle, PATCH /mandats/:id/status)")
     void verifierCycleDeVieMandatsEtExclusivite() throws Exception {
         String bienId = creerBienSoumis(ownerToken, "Villa Mandat Exclusif TVZ", 18.095000, -15.975000);
 
@@ -143,7 +143,7 @@ class Vague5IntegrationTest {
                 """, bienId, fieldAgent.getId());
 
         // 1. Un tiers non propriétaire ne peut pas créer un mandat -> 403 FORBIDDEN
-        mockMvc.perform(post("/v1/mandats")
+        mockMvc.perform(post("/mandats")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + outsiderToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mandatPayload))
@@ -151,7 +151,7 @@ class Vague5IntegrationTest {
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         // 2. Création valide par le propriétaire -> 201 Created, status = actif, référence MAN-AAAA-NNNNN
-        MvcResult createRes = mockMvc.perform(post("/v1/mandats")
+        MvcResult createRes = mockMvc.perform(post("/mandats")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mandatPayload))
@@ -172,33 +172,33 @@ class Vague5IntegrationTest {
         assertEquals(UUID.fromString(mandatId), bienLinked.getMandatId());
 
         // 3. Tentative de créer un second mandat pendant qu'un mandat exclusif est actif -> 409 CONFLICT
-        mockMvc.perform(post("/v1/mandats")
+        mockMvc.perform(post("/mandats")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mandatPayload))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONFLICT"));
 
-        // 4. GET /v1/mandats filtré selon le rôle : propriétaire voit son mandat, agent voit le sien, tiers voit 0
-        mockMvc.perform(get("/v1/mandats")
+        // 4. GET /mandats filtré selon le rôle : propriétaire voit son mandat, agent voit le sien, tiers voit 0
+        mockMvc.perform(get("/mandats")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.data[0].id").value(mandatId));
 
-        mockMvc.perform(get("/v1/mandats")
+        mockMvc.perform(get("/mandats")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + fieldAgentToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.data[0].id").value(mandatId));
 
-        mockMvc.perform(get("/v1/mandats")
+        mockMvc.perform(get("/mandats")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + outsiderToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0));
 
-        // 5. Résiliation du mandat (PATCH /v1/mandats/:id/status) -> libère bien.mandatId
-        mockMvc.perform(patch("/v1/mandats/" + mandatId + "/status")
+        // 5. Résiliation du mandat (PATCH /mandats/:id/status) -> libère bien.mandatId
+        mockMvc.perform(patch("/mandats/" + mandatId + "/status")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\": \"resilie\"}"))
@@ -210,7 +210,7 @@ class Vague5IntegrationTest {
     }
 
     @Test
-    @DisplayName("V5 §7 : Missions terrain (POST assignation, GET /v1/missions, GET détail GPS exact, POST photos et PATCH rapport PostGIS)")
+    @DisplayName("V5 §7 : Missions terrain (POST assignation, GET /missions, GET détail GPS exact, POST photos et PATCH rapport PostGIS)")
     void verifierOperationsTerrainEtPhotosVerification() throws Exception {
         String bienId = creerBienSoumis(ownerToken, "Terrain Vérification Terrain Sukuk", 18.121000, -15.986500);
 
@@ -223,7 +223,7 @@ class Vague5IntegrationTest {
                 """, bienId, fieldAgent.getId());
 
         // 1. Seul le back-office (admin / verificateur) peut assigner une mission -> 403 pour un particulier
-        mockMvc.perform(post("/v1/missions")
+        mockMvc.perform(post("/missions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + outsiderToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(assignPayload))
@@ -231,7 +231,7 @@ class Vague5IntegrationTest {
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         // 2. Assignation par l'admin -> 201 Created, MIS-AAAA-NNNNN, le bien passe automatiquement en 'en_verification'
-        MvcResult createMissionRes = mockMvc.perform(post("/v1/missions")
+        MvcResult createMissionRes = mockMvc.perform(post("/missions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(assignPayload))
@@ -249,34 +249,34 @@ class Vague5IntegrationTest {
         Bien bienEnVerif = bienRepository.findById(UUID.fromString(bienId)).orElseThrow();
         assertEquals(StatutBien.en_verification, bienEnVerif.getStatut());
 
-        // 3. L'agent connecté retrouve sa mission dans GET /v1/missions?status=assignee
-        mockMvc.perform(get("/v1/missions")
+        // 3. L'agent connecté retrouve sa mission dans GET /missions?status=assignee
+        mockMvc.perform(get("/missions")
                         .param("status", "assignee")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + fieldAgentToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.data[0].id").value(missionId));
 
-        // 4. GET /v1/missions/:id interdit à un tiers (403), mais expose le GPS exact du bien à l'agent assigné
-        mockMvc.perform(get("/v1/missions/" + missionId)
+        // 4. GET /missions/:id interdit à un tiers (403), mais expose le GPS exact du bien à l'agent assigné
+        mockMvc.perform(get("/missions/" + missionId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + outsiderToken))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/v1/missions/" + missionId)
+        mockMvc.perform(get("/missions/" + missionId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + fieldAgentToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bien.localisation.latitude").value(18.121))
                 .andExpect(jsonPath("$.bien.localisation.longitude").value(-15.9865))
                 .andExpect(jsonPath("$.bien.adresse").value("Lot Exact 402, Zone Sukuk"));
 
-        // 5. Upload photos de vérification (POST /v1/missions/:id/photos) + rejet > 5 Mo (413 FILE_TOO_LARGE)
+        // 5. Upload photos de vérification (POST /missions/:id/photos) + rejet > 5 Mo (413 FILE_TOO_LARGE)
         MockMultipartFile vPhoto = new MockMultipartFile(
                 "photos",
                 "bornage_terrain.jpg",
                 "image/jpeg",
                 "jpeg-verification-bytes".getBytes(StandardCharsets.UTF_8)
         );
-        mockMvc.perform(multipart("/v1/missions/" + missionId + "/photos")
+        mockMvc.perform(multipart("/missions/" + missionId + "/photos")
                         .file(vPhoto)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + fieldAgentToken))
                 .andExpect(status().isCreated())
@@ -288,13 +288,13 @@ class Vague5IntegrationTest {
                 "image/jpeg",
                 new byte[6 * 1024 * 1024]
         );
-        mockMvc.perform(multipart("/v1/missions/" + missionId + "/photos")
+        mockMvc.perform(multipart("/missions/" + missionId + "/photos")
                         .file(oversizedPhoto)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + fieldAgentToken))
                 .andExpect(status().isPayloadTooLarge())
                 .andExpect(jsonPath("$.code").value("FILE_TOO_LARGE"));
 
-        // 6. Clôture de la mission avec rapport et relevé GPS PostGIS (PATCH /v1/missions/:id)
+        // 6. Clôture de la mission avec rapport et relevé GPS PostGIS (PATCH /missions/:id)
         String completePayload = """
                 {
                   "status": "terminee",
@@ -305,7 +305,7 @@ class Vague5IntegrationTest {
                 }
                 """;
 
-        MvcResult patchRes = mockMvc.perform(patch("/v1/missions/" + missionId)
+        MvcResult patchRes = mockMvc.perform(patch("/missions/" + missionId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + fieldAgentToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(completePayload))
@@ -332,15 +332,29 @@ class Vague5IntegrationTest {
 
         JsonNode pathsNode = objectMapper.readTree(apiDocsRes.getResponse().getContentAsString()).get("paths");
         assertNotNull(pathsNode);
-        assertTrue(pathsNode.has("/v1/mandats"), "Le schéma OpenAPI doit documenter /v1/mandats");
-        assertTrue(pathsNode.has("/v1/missions"), "Le schéma OpenAPI doit documenter /v1/missions");
-        assertTrue(pathsNode.has("/v1/properties"), "Le schéma OpenAPI doit documenter /v1/properties");
+        assertTrue(pathsNode.has("/mandats"), "Le schéma OpenAPI doit documenter /mandats");
+        assertTrue(pathsNode.has("/missions"), "Le schéma OpenAPI doit documenter /missions");
+        assertTrue(pathsNode.has("/properties"), "Le schéma OpenAPI doit documenter /properties");
 
-        // /api/docs doit être accessible sans authentification (200 ou redirection 3xx vers Swagger UI)
+        // /api/docs redirige vers l'UI Swagger (/api/swagger-ui/index.html) : toute la chaîne doit répondre 200 sans JWT
         MvcResult swaggerUiRes = mockMvc.perform(get("/api/docs")).andReturn();
         int httpStatus = swaggerUiRes.getResponse().getStatus();
         assertTrue(httpStatus == 200 || (httpStatus >= 300 && httpStatus < 400),
                 "/api/docs doit répondre 200 ou 3xx sans JWT, reçu: " + httpStatus);
+
+        if (httpStatus >= 300 && httpStatus < 400) {
+            String redirectedUrl = swaggerUiRes.getResponse().getRedirectedUrl();
+            assertNotNull(redirectedUrl, "L'URL de redirection Swagger UI ne doit pas être nulle");
+            mockMvc.perform(get(redirectedUrl))
+                    .andExpect(status().isOk());
+        }
+
+        // Vérifier également swagger-config sans JWT
+        MvcResult swaggerConfigRes = mockMvc.perform(get("/v3/api-docs/swagger-config"))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode swaggerConfigNode = objectMapper.readTree(swaggerConfigRes.getResponse().getContentAsString());
+        assertNotNull(swaggerConfigNode.get("url"));
     }
 
     private String creerBienSoumis(String tokenProprio, String titre, double lat, double lng) throws Exception {
@@ -360,7 +374,7 @@ class Vague5IntegrationTest {
                 }
                 """, titre, titre, lat, lng);
 
-        MvcResult res = mockMvc.perform(post("/v1/properties")
+        MvcResult res = mockMvc.perform(post("/properties")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProprio)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
