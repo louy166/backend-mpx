@@ -28,10 +28,7 @@ public class OpenApiConfig {
                                 - Authentification stateless JWT + SMS OTP (`/auth/*`)
                                 - Géolocalisation PostGIS `geography(Point, 4326)` & floutage anti-contournement (`N3`)
                                 - Tous les payloads JSON utilisent strictement `snake_case` et des dates ISO-8601 UTC.
-                                """)
-                        .contact(new Contact()
-                                .name("Équipe Backend Foncier Mauritanie (MPX)")
-                                .email("contact@fonciermauritanie.mr")))
+                                """))
                 .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
                 .components(new Components()
                         .addSecuritySchemes(SECURITY_SCHEME_NAME, new SecurityScheme()
