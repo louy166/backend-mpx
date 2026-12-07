@@ -26,12 +26,12 @@ public class BillingController {
 
     private final BillingService billingService;
 
-    @GetMapping("/plans")
+    @GetMapping({"/plans", "/v1/plans"})
     public ResponseEntity<List<PlanDto>> listPlans() {
         return ResponseEntity.ok(billingService.listPlans());
     }
 
-    @PostMapping("/subscriptions")
+    @PostMapping({"/subscriptions", "/v1/subscriptions"})
     public ResponseEntity<SubscriptionDto> subscribe(
             Authentication authentication,
             @Valid @RequestBody CreateSubscriptionRequestDto dto

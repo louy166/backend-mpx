@@ -83,9 +83,10 @@ class Vague5IntegrationTest {
                 .nom("Ould Mohamed")
                 .prenom("Cheikh")
                 .email("cheikh.owner@mail.mr")
-                .role(RoleUtilisateur.proprietaire)
+                .role(RoleUtilisateur.proprietaire.name())
                 .roles(new String[]{"proprietaire"})
                 .plan("premium")
+                .kycVerifie(true)
                 .build();
         owner = utilisateurRepository.saveAndFlush(owner);
         ownerToken = jwtService.generateAccessToken(owner);
@@ -95,9 +96,10 @@ class Vague5IntegrationTest {
                 .nom("Sy")
                 .prenom("Mamadou")
                 .email("mamadou.agent@mail.mr")
-                .role(RoleUtilisateur.agent_terrain)
+                .role(RoleUtilisateur.agent_terrain.name())
                 .roles(new String[]{"agent_terrain"})
                 .plan("premium")
+                .kycVerifie(true)
                 .build();
         fieldAgent = utilisateurRepository.saveAndFlush(fieldAgent);
         fieldAgentToken = jwtService.generateAccessToken(fieldAgent);
@@ -107,7 +109,7 @@ class Vague5IntegrationTest {
                 .nom("Mint Ali")
                 .prenom("Khadija")
                 .email("khadija@mail.mr")
-                .role(RoleUtilisateur.particulier)
+                .role(RoleUtilisateur.particulier.name())
                 .roles(new String[]{"particulier"})
                 .plan("gratuit")
                 .build();
@@ -118,9 +120,10 @@ class Vague5IntegrationTest {
                 .telephone("+22239950004")
                 .nom("Admin")
                 .prenom("MPX")
-                .role(RoleUtilisateur.admin)
+                .role(RoleUtilisateur.admin.name())
                 .roles(new String[]{"admin"})
                 .plan("vip")
+                .kycVerifie(true)
                 .build();
         admin = utilisateurRepository.saveAndFlush(admin);
         adminToken = jwtService.generateAccessToken(admin);

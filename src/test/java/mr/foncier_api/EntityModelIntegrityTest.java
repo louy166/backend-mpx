@@ -96,7 +96,7 @@ class EntityModelIntegrityTest {
         entityManager.flush();
 
         assertNotNull(otpUser.getId());
-        assertEquals(RoleUtilisateur.particulier, otpUser.getRole());
+        assertEquals("particulier", otpUser.getRole());
         assertEquals("gratuit", otpUser.getPlan());
         assertNull(otpUser.getNom());
         assertFalse(otpUser.isKycVerifie());
@@ -108,7 +108,7 @@ class EntityModelIntegrityTest {
                 .reference("FM-2099-99998")
                 .titre("Villa 4 chambres Tevragh Zeina")
                 .descriptionFr("Belle villa spacieuse")
-                .type(TypeBien.maison)
+                .type(TypeBien.maison.name())
                 .transaction(TypeTransactionBien.colocation)
                 .prix(new BigDecimal("25000000.00"))
                 .superficieM2(new BigDecimal("350.00"))
@@ -183,7 +183,7 @@ class EntityModelIntegrityTest {
 
         Bien bien = Bien.builder()
                 .reference("FM-2099-99999")
-                .type(TypeBien.villa)
+                .type(TypeBien.villa.name())
                 .transaction(TypeTransactionBien.vente)
                 .titre("Villa moderne Ilot K")
                 .descriptionFr("Grande villa titrée à Tevragh Zeina")

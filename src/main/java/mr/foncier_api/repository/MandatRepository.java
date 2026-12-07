@@ -48,6 +48,8 @@ public interface MandatRepository extends JpaRepository<Mandat, UUID> {
 
     boolean existsByBienIdAndStatutAndEstArchiveFalse(UUID bienId, StatutMandat statut);
 
+    long countByAgentIdAndStatutAndEstArchiveFalse(UUID agentId, StatutMandat statut);
+
     boolean existsByBienIdAndStatutAndTypeInAndEstArchiveFalse(
             UUID bienId,
             StatutMandat statut,

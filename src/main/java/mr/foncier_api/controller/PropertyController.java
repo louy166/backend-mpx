@@ -39,7 +39,7 @@ import java.util.UUID;
  * (Contrat API §4, §5 & §8).
  */
 @RestController
-@RequestMapping("/properties")
+@RequestMapping({"/properties", "/v1/properties"})
 @RequiredArgsConstructor
 public class PropertyController {
 
@@ -56,6 +56,8 @@ public class PropertyController {
             @RequestParam(name = "prix_max", required = false) BigDecimal prixMax,
             @RequestParam(name = "surface_min", required = false) BigDecimal surfaceMin,
             @RequestParam(name = "chambres_min", required = false) Integer chambresMin,
+            @RequestParam(name = "est_bati", required = false) Boolean estBati,
+            @RequestParam(name = "titre_foncier", required = false) String titreFoncier,
             @RequestParam(name = "lat", required = false) Double lat,
             @RequestParam(name = "lng", required = false) Double lng,
             @RequestParam(name = "rayon_km", required = false) Double rayonKm,
@@ -72,6 +74,8 @@ public class PropertyController {
                 prixMax,
                 surfaceMin,
                 chambresMin,
+                estBati,
+                titreFoncier,
                 lat,
                 lng,
                 rayonKm,
@@ -92,7 +96,7 @@ public class PropertyController {
             @RequestParam(name = "per_page", defaultValue = "20") int perPage
     ) {
         PropertySearchCriteria criteria = new PropertySearchCriteria(
-                null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null,
                 page, perPage
         );
@@ -115,6 +119,8 @@ public class PropertyController {
         PropertySearchCriteria criteria = new PropertySearchCriteria(
                 type,
                 transaction,
+                null,
+                null,
                 null,
                 null,
                 null,

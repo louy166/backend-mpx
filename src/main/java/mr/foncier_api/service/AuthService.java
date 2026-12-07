@@ -3,25 +3,28 @@ package mr.foncier_api.service;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import lombok.extern.slf4j.Slf4j;
-import mr.foncier_api.enums.Langue;
-import mr.foncier_api.enums.RoleUtilisateur;
-import mr.foncier_api.exception.BusinessException;
-import mr.foncier_api.exception.ErrorCode;
-import mr.foncier_api.service.JwtService;
 import mr.foncier_api.dto.auth.AuthResponseDto;
 import mr.foncier_api.dto.auth.RefreshTokenRequestDto;
 import mr.foncier_api.dto.auth.RequestOtpDto;
 import mr.foncier_api.dto.auth.RequestOtpResponseDto;
 import mr.foncier_api.dto.auth.VerifyOtpDto;
-import mr.foncier_api.entity.Utilisateur;
-import mr.foncier_api.repository.UtilisateurRepository;
 import mr.foncier_api.dto.user.UserDto;
+import mr.foncier_api.entity.Role;
+import mr.foncier_api.entity.Utilisateur;
+import mr.foncier_api.enums.Langue;
+import mr.foncier_api.enums.StatutKyc;
+import mr.foncier_api.exception.BusinessException;
+import mr.foncier_api.exception.ErrorCode;
+import mr.foncier_api.repository.RoleRepository;
+import mr.foncier_api.repository.UtilisateurRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -29,7 +32,9 @@ import java.util.UUID;
 public class AuthService {
 
     private final UtilisateurRepository utilisateurRepository;
+    private final RoleRepository roleRepository;
     private final OtpAndTokenStore otpAndTokenStore;
+    private final OtpDeliveryService otpDeliveryService;
     private final JwtService jwtService;
     private final int otpExpirationSeconds;
     private final long refreshExpirationMs;
@@ -37,37 +42,43 @@ public class AuthService {
 
     public AuthService(
             UtilisateurRepository utilisateurRepository,
+            RoleRepository roleRepository,
             OtpAndTokenStore otpAndTokenStore,
+            OtpDeliveryService otpDeliveryService,
             JwtService jwtService,
             @Value("${app.otp.expiration-seconds:300}") int otpExpirationSeconds,
             @Value("${app.jwt.refresh-expiration-ms:2592000000}") long refreshExpirationMs
     ) {
         this.utilisateurRepository = utilisateurRepository;
+        this.roleRepository = roleRepository;
         this.otpAndTokenStore = otpAndTokenStore;
+        this.otpDeliveryService = otpDeliveryService;
         this.jwtService = jwtService;
         this.otpExpirationSeconds = otpExpirationSeconds;
         this.refreshExpirationMs = refreshExpirationMs;
     }
 
     public RequestOtpResponseDto requestOtp(RequestOtpDto dto) {
-        String telephone = dto.telephone().trim();
-        otpAndTokenStore.checkRateLimitAndRecord(telephone);
+        ContactChannel channel = resolveChannel(dto.telephone(), dto.email());
+        otpAndTokenStore.checkRateLimitAndRecord(channel.storeKey());
 
         int randomCode = 100000 + secureRandom.nextInt(900000);
         String otpCode = String.valueOf(randomCode);
-        otpAndTokenStore.saveOtp(telephone, otpCode);
+        otpAndTokenStore.saveOtp(channel.storeKey(), otpCode);
 
-        log.info("==================================================================");
-        log.info("[OTP SMS SIMULATION] Téléphone: {} | Code généré: {} (ou code dev: 123456)", telephone, otpCode);
-        log.info("==================================================================");
+        if (channel.isEmail()) {
+            otpDeliveryService.sendEmailOtp(channel.value(), otpCode);
+        } else {
+            otpDeliveryService.sendSmsOtp(channel.value(), otpCode);
+        }
 
         return new RequestOtpResponseDto("OTP envoyé", otpExpirationSeconds);
     }
 
     @Transactional
     public AuthResponseDto verifyOtp(VerifyOtpDto dto) {
-        String telephone = dto.telephone().trim();
-        boolean valid = otpAndTokenStore.verifyAndConsumeOtp(telephone, dto.otp().trim());
+        ContactChannel channel = resolveChannel(dto.telephone(), dto.email());
+        boolean valid = otpAndTokenStore.verifyAndConsumeOtp(channel.storeKey(), dto.otp().trim());
 
         if (!valid) {
             throw new BusinessException(
@@ -77,20 +88,11 @@ public class AuthService {
             );
         }
 
-        // Contrat API §2 & Checklist #12 : Si l'utilisateur n'existe pas, le créer automatiquement (role: particulier)
-        Utilisateur user = utilisateurRepository.findByTelephone(telephone)
-                .orElseGet(() -> {
-                    Utilisateur nouveau = Utilisateur.builder()
-                            .telephone(telephone)
-                            .role(RoleUtilisateur.particulier)
-                            .roles(new String[]{"particulier"})
-                            .plan("gratuit")
-                            .langue(Langue.fr)
-                            .kycVerifie(false)
-                            .estActif(true)
-                            .build();
-                    return utilisateurRepository.save(nouveau);
-                });
+        Utilisateur user = channel.isEmail()
+                ? utilisateurRepository.findByEmailIgnoreCase(channel.value())
+                        .orElseGet(() -> createNewUser(null, channel.value()))
+                : utilisateurRepository.findByTelephone(channel.value())
+                        .orElseGet(() -> createNewUser(channel.value(), null));
 
         if (!user.isEstActif()) {
             throw new BusinessException(
@@ -174,5 +176,44 @@ public class AuthService {
             otpAndTokenStore.revokeRefreshToken(claims.getId());
         } catch (JwtException | IllegalArgumentException ignored) {
         }
+    }
+
+    private Utilisateur createNewUser(String telephone, String email) {
+        Role defaultRole = roleRepository.findByNomIgnoreCase("particulier").orElse(null);
+        Utilisateur nouveau = Utilisateur.builder()
+                .telephone(telephone)
+                .email(email)
+                .role("particulier")
+                .roleRef(defaultRole)
+                .roles(new String[]{"particulier"})
+                .plan("gratuit")
+                .langue(Langue.fr)
+                .kycVerifie(false)
+                .statutKyc(StatutKyc.non_verifie)
+                .estActif(true)
+                .build();
+        return utilisateurRepository.save(nouveau);
+    }
+
+    private ContactChannel resolveChannel(String rawPhone, String rawEmail) {
+        boolean hasPhone = rawPhone != null && !rawPhone.isBlank();
+        boolean hasEmail = rawEmail != null && !rawEmail.isBlank();
+        if (!hasPhone && !hasEmail) {
+            throw new BusinessException(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Le champ telephone ou email est requis",
+                    "رقم الهاتف أو البريد الإلكتروني مطلوب",
+                    Map.of("contact", List.of("Fournir telephone ou email"))
+            );
+        }
+        if (hasPhone) {
+            String phone = rawPhone.trim();
+            return new ContactChannel(false, phone, "phone:" + phone);
+        }
+        String email = rawEmail.trim().toLowerCase();
+        return new ContactChannel(true, email, "email:" + email);
+    }
+
+    private record ContactChannel(boolean isEmail, String value, String storeKey) {
     }
 }

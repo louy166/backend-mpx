@@ -37,10 +37,11 @@ public class JwtService {
     public String generateAccessToken(Utilisateur user) {
         Date now = new Date();
         Date exp = new Date(now.getTime() + accessExpirationMs);
+        String roleName = user.getRole() != null ? user.getRole() : "particulier";
 
         return Jwts.builder()
                 .subject(user.getId().toString())
-                .claim("role", user.getRole().name())
+                .claim("role", roleName)
                 .claim("plan", user.getPlan())
                 .claim("type", "access")
                 .issuedAt(now)

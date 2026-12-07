@@ -29,7 +29,7 @@ import java.util.UUID;
  * Contrôleur des Missions et Opérations terrain (Contrat API §7).
  */
 @RestController
-@RequestMapping("/missions")
+@RequestMapping({"/missions", "/v1/missions"})
 @RequiredArgsConstructor
 public class MissionController {
 

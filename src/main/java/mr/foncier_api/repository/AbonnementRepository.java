@@ -22,4 +22,6 @@ public interface AbonnementRepository extends JpaRepository<Abonnement, UUID> {
     );
 
     List<Abonnement> findByUtilisateurIdAndStatut(UUID utilisateurId, StatutAbonnement statut);
+
+    long countByStatutAndDateFinGreaterThanEqual(StatutAbonnement statut, LocalDate today);
 }

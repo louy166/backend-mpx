@@ -45,6 +45,7 @@ public class MissionService {
     private static final int MAX_PHOTOS_PER_MISSION = 15;
     private static final Set<String> SUPERVISION_ROLES = Set.of(
             "admin",
+            "super_admin",
             "administrateur",
             "verificateur"
     );

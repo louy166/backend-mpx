@@ -13,13 +13,14 @@ import mr.foncier_api.dto.property.UpdatePropertyRequestDto;
 import mr.foncier_api.dto.property.UpdatePropertyStatusRequestDto;
 import mr.foncier_api.entity.Bien;
 import mr.foncier_api.entity.Document;
+import mr.foncier_api.entity.PropertyType;
 import mr.foncier_api.entity.Utilisateur;
 import mr.foncier_api.enums.CategorieDocument;
 import mr.foncier_api.enums.NiveauConfidentialite;
 import mr.foncier_api.enums.NiveauDeverrouillage;
 import mr.foncier_api.enums.StatutBien;
 import mr.foncier_api.enums.StatutVerificationDocument;
-import mr.foncier_api.enums.TypeBien;
+import mr.foncier_api.enums.TypeTitreFoncier;
 import mr.foncier_api.enums.TypeTransactionBien;
 import mr.foncier_api.exception.BusinessException;
 import mr.foncier_api.exception.ErrorCode;
@@ -28,6 +29,7 @@ import mr.foncier_api.repository.BienRepositoryCustom;
 import mr.foncier_api.repository.DeverrouillageRepository;
 import mr.foncier_api.repository.DocumentRepository;
 import mr.foncier_api.repository.FavoriRepository;
+import mr.foncier_api.repository.PropertyTypeRepository;
 import mr.foncier_api.repository.UtilisateurRepository;
 import org.locationtech.jts.geom.Point;
 import org.springframework.data.domain.Page;
@@ -60,6 +62,7 @@ public class PropertyService {
     private static final int MAX_PHOTOS_PER_PROPERTY = 15;
     private static final Set<String> PRIVILEGED_BACKOFFICE_ROLES = Set.of(
             "admin",
+            "super_admin",
             "administrateur",
             "verificateur",
             "agent_terrain",
@@ -68,6 +71,7 @@ public class PropertyService {
     );
     private static final Set<String> MODERATION_ROLES = Set.of(
             "admin",
+            "super_admin",
             "administrateur",
             "verificateur"
     );
@@ -90,6 +94,8 @@ public class PropertyService {
     private final FavoriRepository favoriRepository;
     private final DocumentRepository documentRepository;
     private final DeverrouillageRepository deverrouillageRepository;
+    private final PropertyTypeRepository propertyTypeRepository;
+    private final CityService cityService;
     private final FileStorageService fileStorageService;
     private final BillingService billingService;
 
@@ -125,11 +131,13 @@ public class PropertyService {
                     boolean isOwner = callerId != null
                             && b.getProprietaire() != null
                             && callerId.equals(b.getProprietaire().getId());
+                    String villeAr = resolveVilleArForBien(b);
                     return PropertySummaryDto.fromEntity(
                             b,
                             isOwner,
                             favIds.contains(b.getId()),
-                            item.distanceKm()
+                            item.distanceKm(),
+                            villeAr
                     );
                 })
                 .toList();
@@ -181,14 +189,25 @@ public class PropertyService {
                 exposeExact,
                 estFavori,
                 docs,
-                doc -> resolveDocumentUrl(doc, exposeExact)
+                doc -> resolveDocumentUrl(doc, exposeExact),
+                resolveVilleArForBien(refreshed)
         );
     }
 
     @Transactional
     public PropertyDetailDto createProperty(UUID callerId, String callerRole, CreatePropertyRequestDto dto) {
         Utilisateur owner = getActiveUserOrThrow(callerId);
+        boolean isAdmin = isAdminRole(callerRole);
         boolean isBackoffice = callerRole != null && PRIVILEGED_BACKOFFICE_ROLES.contains(callerRole.toLowerCase());
+
+        // §6 Blocage KYC : POST /v1/properties retourne 403 si kyc_verifie == false (hors administrateur)
+        if (!isAdmin && !owner.isKycVerifie()) {
+            throw new BusinessException(
+                    ErrorCode.FORBIDDEN,
+                    "Votre identité (KYC) doit être vérifiée avant de publier un bien immobilier",
+                    "يجب التحقق من هويتك (KYC) قبل نشر عقار"
+            );
+        }
 
         if (!isBackoffice) {
             int limit = billingService.resolveEffectiveListingLimit(owner);
@@ -204,8 +223,9 @@ public class PropertyService {
             }
         }
 
-        TypeBien typeBien = parseTypeBien(dto.type());
+        PropertyType propertyType = resolveActivePropertyType(dto.type());
         TypeTransactionBien transaction = parseTransaction(dto.transaction());
+        TypeTitreFoncier typeTitre = parseOptionalTypeTitre(dto.typeTitre());
         boolean isModerationUser = callerRole != null && MODERATION_ROLES.contains(callerRole.toLowerCase());
 
         StatutBien targetStatus = StatutBien.brouillon;
@@ -226,13 +246,17 @@ public class PropertyService {
         Point fuzzyPoint = GeoUtils.generateFuzzyPoint(exactPoint, rayonFlou);
 
         String reference = generateNextReference();
+        String cleanVille = dto.ville() != null ? dto.ville().trim() : null;
+        String resolvedVilleAr = cityService.resolveVilleAr(cleanVille);
+        String[] rues = sanitizeRues(dto.ruesAdjacentes());
 
         Bien bien = Bien.builder()
                 .reference(reference)
                 .titre(dto.titre().trim())
                 .descriptionFr(dto.description().trim())
                 .descriptionAr(dto.descriptionAr() != null ? dto.descriptionAr().trim() : null)
-                .type(typeBien)
+                .type(propertyType.getCode())
+                .typeBienRef(propertyType)
                 .transaction(transaction)
                 .prix(dto.prix())
                 .devise(dto.devise() != null && !dto.devise().isBlank() ? dto.devise().trim().toUpperCase() : "MRU")
@@ -240,8 +264,14 @@ public class PropertyService {
                 .nbPieces(dto.nombrePieces())
                 .nbChambres(dto.nombreChambres())
                 .nbSdb(dto.nombreSallesBain())
+                .estBati(dto.estBati() != null ? dto.estBati() : false)
+                .ruesAdjacentes(rues)
+                .nombreEtages(dto.nombreEtages())
+                .titreFoncier(dto.titreFoncier() != null && !dto.titreFoncier().isBlank() ? dto.titreFoncier().trim() : null)
+                .typeTitre(typeTitre)
                 .adresse(dto.adresse() != null ? dto.adresse().trim() : null)
-                .ville(dto.ville() != null ? dto.ville().trim() : null)
+                .ville(cleanVille)
+                .villeAr(resolvedVilleAr)
                 .quartierNom(dto.quartier() != null ? dto.quartier().trim() : null)
                 .positionExacte(exactPoint)
                 .positionFloue(fuzzyPoint)
@@ -252,7 +282,7 @@ public class PropertyService {
                 .build();
 
         Bien saved = bienRepository.save(bien);
-        return PropertyDetailDto.fromEntity(saved, true, false, List.of(), doc -> resolveDocumentUrl(doc, true));
+        return PropertyDetailDto.fromEntity(saved, true, false, List.of(), doc -> resolveDocumentUrl(doc, true), resolvedVilleAr);
     }
 
     @Transactional
@@ -276,7 +306,9 @@ public class PropertyService {
             bien.setDescriptionAr(dto.descriptionAr().trim());
         }
         if (dto.type() != null && !dto.type().isBlank()) {
-            bien.setType(parseTypeBien(dto.type()));
+            PropertyType pt = resolveActivePropertyType(dto.type());
+            bien.setType(pt.getCode());
+            bien.setTypeBienRef(pt);
         }
         if (dto.transaction() != null && !dto.transaction().isBlank()) {
             bien.setTransaction(parseTransaction(dto.transaction()));
@@ -303,10 +335,28 @@ public class PropertyService {
             bien.setAdresse(dto.adresse().trim());
         }
         if (dto.ville() != null) {
-            bien.setVille(dto.ville().trim());
+            String cleanVille = dto.ville().trim();
+            bien.setVille(cleanVille);
+            bien.setVilleAr(cityService.resolveVilleAr(cleanVille));
         }
         if (dto.quartier() != null) {
             bien.setQuartierNom(dto.quartier().trim());
+        }
+        if (dto.estBati() != null) {
+            bien.setEstBati(dto.estBati());
+        }
+        if (dto.ruesAdjacentes() != null) {
+            bien.setRuesAdjacentes(sanitizeRues(dto.ruesAdjacentes()));
+        }
+        if (dto.nombreEtages() != null) {
+            bien.setNombreEtages(dto.nombreEtages());
+        }
+        if (dto.titreFoncier() != null) {
+            String cleanTf = dto.titreFoncier().trim();
+            bien.setTitreFoncier(cleanTf.isEmpty() ? null : cleanTf);
+        }
+        if (dto.typeTitre() != null) {
+            bien.setTypeTitre(dto.typeTitre().isBlank() ? null : parseOptionalTypeTitre(dto.typeTitre()));
         }
         if (dto.localisation() != null) {
             Point exactPoint = GeoUtils.toPoint(dto.localisation());
@@ -338,7 +388,14 @@ public class PropertyService {
         Bien saved = bienRepository.save(bien);
         boolean estFavori = favoriRepository.existsByUtilisateurIdAndBienId(callerId, propertyId);
         List<Document> docs = documentRepository.findByBienIdAndEstArchiveFalseOrderByDeposeLeDesc(propertyId);
-        return PropertyDetailDto.fromEntity(saved, true, estFavori, docs, doc -> resolveDocumentUrl(doc, true));
+        return PropertyDetailDto.fromEntity(
+                saved,
+                true,
+                estFavori,
+                docs,
+                doc -> resolveDocumentUrl(doc, true),
+                resolveVilleArForBien(saved)
+        );
     }
 
     @Transactional
@@ -491,7 +548,14 @@ public class PropertyService {
         boolean estFavori = favoriRepository.existsByUtilisateurIdAndBienId(callerId, propertyId);
         List<Document> docs = documentRepository.findByBienIdAndEstArchiveFalseOrderByDeposeLeDesc(propertyId);
 
-        return PropertyDetailDto.fromEntity(saved, true, estFavori, docs, doc -> resolveDocumentUrl(doc, true));
+        return PropertyDetailDto.fromEntity(
+                saved,
+                true,
+                estFavori,
+                docs,
+                doc -> resolveDocumentUrl(doc, true),
+                resolveVilleArForBien(saved)
+        );
     }
 
     @Transactional(readOnly = true)
@@ -524,7 +588,7 @@ public class PropertyService {
                 : Collections.emptySet();
 
         Page<PropertySummaryDto> dtoPage = springPage.map(
-                b -> PropertySummaryDto.fromEntity(b, true, favIds.contains(b.getId()), null)
+                b -> PropertySummaryDto.fromEntity(b, true, favIds.contains(b.getId()), null, resolveVilleArForBien(b))
         );
         return PageResponse.from(dtoPage);
     }
@@ -562,7 +626,7 @@ public class PropertyService {
 
     private void validateSearchCriteria(PropertySearchCriteria criteria) {
         if (criteria.type() != null && !criteria.type().isBlank()) {
-            parseTypeBien(criteria.type());
+            validatePropertyTypeFilter(criteria.type());
         }
         if (criteria.transaction() != null && !criteria.transaction().isBlank()) {
             parseTransaction(criteria.transaction());
@@ -607,8 +671,7 @@ public class PropertyService {
 
     private void ensureOwnerOrAdmin(Bien bien, UUID callerId, String callerRole) {
         boolean isOwner = bien.getProprietaire() != null && bien.getProprietaire().getId().equals(callerId);
-        boolean isAdmin = callerRole != null
-                && ("admin".equalsIgnoreCase(callerRole) || "administrateur".equalsIgnoreCase(callerRole));
+        boolean isAdmin = isAdminRole(callerRole);
         if (!isOwner && !isAdmin) {
             throw new BusinessException(
                     ErrorCode.FORBIDDEN,
@@ -616,6 +679,34 @@ public class PropertyService {
                     "غير مصرح لك بتعديل هذا العقار"
             );
         }
+    }
+
+    private boolean isAdminRole(String callerRole) {
+        return callerRole != null && (
+                "admin".equalsIgnoreCase(callerRole)
+                        || "super_admin".equalsIgnoreCase(callerRole)
+                        || "administrateur".equalsIgnoreCase(callerRole)
+        );
+    }
+
+    private String resolveVilleArForBien(Bien bien) {
+        if (bien == null) {
+            return null;
+        }
+        if (bien.getVilleAr() != null && !bien.getVilleAr().isBlank()) {
+            return bien.getVilleAr();
+        }
+        return cityService.resolveVilleAr(bien.getVille());
+    }
+
+    private String[] sanitizeRues(List<String> rues) {
+        if (rues == null || rues.isEmpty()) {
+            return new String[0];
+        }
+        return rues.stream()
+                .filter(r -> r != null && !r.isBlank())
+                .map(String::trim)
+                .toArray(String[]::new);
     }
 
     private Utilisateur getActiveUserOrThrow(UUID userId) {
@@ -642,15 +733,61 @@ public class PropertyService {
         return user;
     }
 
-    private TypeBien parseTypeBien(String raw) {
-        try {
-            return TypeBien.valueOf(raw.trim().toLowerCase());
-        } catch (IllegalArgumentException e) {
+    private PropertyType resolveActivePropertyType(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw new BusinessException(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Le type de bien est requis",
+                    "نوع العقار مطلوب",
+                    Map.of("type", List.of("Le champ type est requis"))
+            );
+        }
+        String normalized = raw.trim();
+        PropertyType found = propertyTypeRepository.findByCodeIgnoreCase(normalized)
+                .or(() -> propertyTypeRepository.findByNomFrIgnoreCase(normalized))
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.VALIDATION_ERROR,
+                        "Type de bien invalide : " + raw,
+                        "نوع العقار غير صالح",
+                        Map.of("type", List.of("Type de bien inconnu : " + raw))
+                ));
+        if (!found.isActif()) {
+            throw new BusinessException(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Ce type de bien est désactivé : " + raw,
+                    "نوع العقار هذا غير مفعل",
+                    Map.of("type", List.of("Type de bien inactif"))
+            );
+        }
+        return found;
+    }
+
+    private void validatePropertyTypeFilter(String raw) {
+        String normalized = raw.trim();
+        boolean exists = propertyTypeRepository.findByCodeIgnoreCase(normalized).isPresent()
+                || propertyTypeRepository.findByNomFrIgnoreCase(normalized).isPresent();
+        if (!exists) {
             throw new BusinessException(
                     ErrorCode.VALIDATION_ERROR,
                     "Type de bien invalide : " + raw,
                     "نوع العقار غير صالح",
-                    Map.of("type", List.of("Valeurs acceptées: terrain, maison, appartement, bureau, commercial, autre"))
+                    Map.of("type", List.of("Type de bien inconnu : " + raw))
+            );
+        }
+    }
+
+    private TypeTitreFoncier parseOptionalTypeTitre(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return TypeTitreFoncier.valueOf(raw.trim().toLowerCase());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Type de titre foncier invalide : " + raw,
+                    "نوع السند العقاري غير صالح",
+                    Map.of("type_titre", List.of("Valeurs acceptées: titre_foncier, permis_occuper, concession, autre"))
             );
         }
     }

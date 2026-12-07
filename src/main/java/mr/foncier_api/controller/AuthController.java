@@ -21,7 +21,7 @@ import java.util.Map;
  * Contrôleur d'Authentification OTP (Contrat API §2).
  */
 @RestController
-@RequestMapping("/auth")
+@RequestMapping({"/auth", "/v1/auth"})
 @RequiredArgsConstructor
 public class AuthController {
 

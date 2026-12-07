@@ -35,6 +35,7 @@ public class MandatService {
 
     private static final Set<String> SUPERVISION_ROLES = Set.of(
             "admin",
+            "super_admin",
             "administrateur",
             "verificateur"
     );
@@ -119,7 +120,7 @@ public class MandatService {
 
         boolean isOwner = bien.getProprietaire() != null && bien.getProprietaire().getId().equals(callerId);
         boolean isAdmin = callerRole != null
-                && ("admin".equalsIgnoreCase(callerRole) || "administrateur".equalsIgnoreCase(callerRole));
+                && ("admin".equalsIgnoreCase(callerRole) || "super_admin".equalsIgnoreCase(callerRole) || "administrateur".equalsIgnoreCase(callerRole));
         if (!isOwner && !isAdmin) {
             throw new BusinessException(
                     ErrorCode.FORBIDDEN,
@@ -198,7 +199,7 @@ public class MandatService {
         boolean isOwner = mandat.getProprietaire() != null && mandat.getProprietaire().getId().equals(callerId);
         boolean isAgent = mandat.getAgent() != null && mandat.getAgent().getId().equals(callerId);
         boolean isAdmin = callerRole != null
-                && ("admin".equalsIgnoreCase(callerRole) || "administrateur".equalsIgnoreCase(callerRole));
+                && ("admin".equalsIgnoreCase(callerRole) || "super_admin".equalsIgnoreCase(callerRole) || "administrateur".equalsIgnoreCase(callerRole));
 
         if (!isOwner && !isAgent && !isAdmin) {
             throw new BusinessException(

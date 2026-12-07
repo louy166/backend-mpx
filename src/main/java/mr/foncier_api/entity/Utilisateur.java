@@ -4,7 +4,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -15,7 +20,6 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import mr.foncier_api.entity.base.AuditableEntity;
 import mr.foncier_api.enums.Langue;
-import mr.foncier_api.enums.RoleUtilisateur;
 import mr.foncier_api.enums.StatutKyc;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -41,8 +45,7 @@ import java.util.UUID;
 )
 public class Utilisateur extends AuditableEntity {
 
-    @NotBlank
-    @Column(name = "telephone", nullable = false, unique = true, length = 30)
+    @Column(name = "telephone", unique = true, length = 30)
     private String telephone;
 
     @Column(name = "email", unique = true, length = 255)
@@ -60,11 +63,14 @@ public class Utilisateur extends AuditableEntity {
     @Column(name = "prenom", length = 100)
     private String prenom;
 
-    @NotNull
+    @NotBlank
     @Builder.Default
-    @Enumerated(EnumType.STRING)
-    @Column(name = "role", nullable = false, length = 30)
-    private RoleUtilisateur role = RoleUtilisateur.particulier;
+    @Column(name = "role", nullable = false, length = 50)
+    private String role = "particulier";
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_ref_id")
+    private Role roleRef;
 
     @Builder.Default
     @JdbcTypeCode(SqlTypes.ARRAY)
@@ -95,6 +101,18 @@ public class Utilisateur extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "statut_kyc", nullable = false, length = 20)
     private StatutKyc statutKyc = StatutKyc.non_verifie;
+
+    @Column(name = "kyc_soumis_le")
+    private Instant kycSoumisLe;
+
+    @Column(name = "kyc_motif_refus", columnDefinition = "text")
+    private String kycMotifRefus;
+
+    @Column(name = "kyc_verifie_le")
+    private Instant kycVerifieLe;
+
+    @Column(name = "kyc_verifie_par")
+    private UUID kycVerifiePar;
 
     @Column(name = "piece_identite_id")
     private UUID pieceIdentiteId;
@@ -133,4 +151,14 @@ public class Utilisateur extends AuditableEntity {
 
     @Column(name = "dernier_acces")
     private Instant dernierAcces;
+
+    @PrePersist
+    @PreUpdate
+    private void verifierIdentifiant() {
+        boolean hasPhone = telephone != null && !telephone.isBlank();
+        boolean hasEmail = email != null && !email.isBlank();
+        if (!hasPhone && !hasEmail) {
+            throw new IllegalStateException("Un utilisateur doit posséder au moins un numéro de téléphone ou une adresse email.");
+        }
+    }
 }

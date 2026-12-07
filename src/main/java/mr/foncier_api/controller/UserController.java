@@ -8,6 +8,7 @@ import mr.foncier_api.dto.common.PageResponse;
 import mr.foncier_api.dto.property.PropertySummaryDto;
 import mr.foncier_api.dto.unlock.UnlockHistoryItemDto;
 import mr.foncier_api.dto.user.DeviceTokenRequestDto;
+import mr.foncier_api.dto.user.KycStatusDto;
 import mr.foncier_api.dto.user.KycSubmissionResponseDto;
 import mr.foncier_api.dto.user.PhotoUploadResponseDto;
 import mr.foncier_api.dto.user.UpdateProfileRequestDto;
@@ -40,7 +41,7 @@ import java.util.UUID;
  * (Contrat API §3, §4, §8, §9 & §10).
  */
 @RestController
-@RequestMapping("/users")
+@RequestMapping({"/users", "/v1/users"})
 @RequiredArgsConstructor
 public class UserController {
 
@@ -93,6 +94,12 @@ public class UserController {
     ) {
         UUID userId = extractUserId(authentication);
         return ResponseEntity.ok(userService.submitKyc(userId, nni, recto, verso, selfie));
+    }
+
+    @GetMapping("/me/kyc-status")
+    public ResponseEntity<KycStatusDto> getMyKycStatus(Authentication authentication) {
+        UUID userId = extractUserId(authentication);
+        return ResponseEntity.ok(userService.getMyKycStatus(userId));
     }
 
     @PutMapping("/me/device")

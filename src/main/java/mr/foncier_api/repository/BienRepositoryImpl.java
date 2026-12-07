@@ -68,6 +68,16 @@ public class BienRepositoryImpl implements BienRepositoryCustom {
             params.put("chambresMin", criteria.chambresMin());
         }
 
+        if (criteria.estBati() != null) {
+            where.append(" AND COALESCE(b.est_bati, false) = :estBati ");
+            params.put("estBati", criteria.estBati());
+        }
+
+        if (criteria.titreFoncier() != null && !criteria.titreFoncier().isBlank()) {
+            where.append(" AND COALESCE(b.titre_foncier, '') ILIKE :titreFoncierPattern ");
+            params.put("titreFoncierPattern", "%" + criteria.titreFoncier().trim() + "%");
+        }
+
         if (criteria.q() != null && !criteria.q().isBlank()) {
             where.append("""
                      AND (
@@ -143,7 +153,7 @@ public class BienRepositoryImpl implements BienRepositoryCustom {
 
         // 3. Chargement groupé des entités Bien + proprietaire en une seule requête JPQL (zéro N+1)
         List<Bien> loadedBiens = entityManager.createQuery(
-                        "SELECT b FROM Bien b JOIN FETCH b.proprietaire WHERE b.id IN :ids",
+                        "SELECT b FROM Bien b JOIN FETCH b.proprietaire LEFT JOIN FETCH b.typeBienRef WHERE b.id IN :ids",
                         Bien.class
                 )
                 .setParameter("ids", orderedIds)

@@ -7,9 +7,10 @@ import jakarta.validation.constraints.Size;
 import mr.foncier_api.dto.common.GeoPointDto;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
- * Requête de modification partielle d'un bien immobilier (PUT /v1/properties/:id — Contrat API §4).
+ * Requête de modification partielle d'un bien immobilier (PUT /v1/properties/:id — Contrat API §4 + Back-office §3 & §10).
  */
 public record UpdatePropertyRequestDto(
         @Size(max = 255, message = "Le titre ne doit pas dépasser 255 caractères")
@@ -67,6 +68,23 @@ public record UpdatePropertyRequestDto(
         GeoPointDto localisation,
 
         @JsonProperty("status")
-        String status
+        String status,
+
+        @JsonProperty("est_bati")
+        Boolean estBati,
+
+        @JsonProperty("rues_adjacentes")
+        List<String> ruesAdjacentes,
+
+        @Min(value = 0, message = "Le nombre d'étages ne peut pas être négatif")
+        @JsonProperty("nombre_etages")
+        Integer nombreEtages,
+
+        @Size(max = 100, message = "La référence du titre foncier ne doit pas dépasser 100 caractères")
+        @JsonProperty("titre_foncier")
+        String titreFoncier,
+
+        @JsonProperty("type_titre")
+        String typeTitre
 ) {
 }

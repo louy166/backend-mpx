@@ -81,8 +81,9 @@ class PropertyIntegrationTest {
                 .nom("Sidi")
                 .prenom("Ahmed")
                 .email("ahmed.owner@mail.mr")
-                .role(RoleUtilisateur.proprietaire)
+                .role(RoleUtilisateur.proprietaire.name())
                 .roles(new String[]{"proprietaire"})
+                .kycVerifie(true)
                 .build();
         owner = utilisateurRepository.saveAndFlush(owner);
         ownerToken = jwtService.generateAccessToken(owner);
@@ -91,7 +92,7 @@ class PropertyIntegrationTest {
                 .telephone("+22239880002")
                 .nom("Kane")
                 .prenom("Fatimata")
-                .role(RoleUtilisateur.particulier)
+                .role(RoleUtilisateur.particulier.name())
                 .roles(new String[]{"particulier"})
                 .build();
         otherUser = utilisateurRepository.saveAndFlush(otherUser);
@@ -101,8 +102,9 @@ class PropertyIntegrationTest {
                 .telephone("+22239880003")
                 .nom("Admin")
                 .prenom("MPX")
-                .role(RoleUtilisateur.admin)
+                .role(RoleUtilisateur.admin.name())
                 .roles(new String[]{"admin"})
+                .kycVerifie(true)
                 .build();
         admin = utilisateurRepository.saveAndFlush(admin);
         adminToken = jwtService.generateAccessToken(admin);

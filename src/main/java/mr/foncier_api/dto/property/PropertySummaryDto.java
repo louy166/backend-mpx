@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Objet Property retourné dans les listes paginées (Contrat API §4 & §11).
+ * Objet Property retourné dans les listes paginées (Contrat API §4 & §11 + Back-office §4).
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record PropertySummaryDto(
@@ -33,6 +33,7 @@ public record PropertySummaryDto(
         @JsonProperty("nombre_salles_bain") Integer nombreSallesBain,
         @JsonProperty("adresse") String adresse,
         @JsonProperty("ville") String ville,
+        @JsonProperty("ville_ar") String villeAr,
         @JsonProperty("quartier") String quartier,
         @JsonProperty("localisation") GeoPointDto localisation,
         @JsonProperty("photos") List<String> photos,
@@ -51,6 +52,16 @@ public record PropertySummaryDto(
             boolean estFavori,
             Double distanceKm
     ) {
+        return fromEntity(bien, exposeExactLocation, estFavori, distanceKm, bien.getVilleAr());
+    }
+
+    public static PropertySummaryDto fromEntity(
+            Bien bien,
+            boolean exposeExactLocation,
+            boolean estFavori,
+            Double distanceKm,
+            String resolvedVilleAr
+    ) {
         Point pointToExpose = exposeExactLocation && bien.getPositionExacte() != null
                 ? bien.getPositionExacte()
                 : (bien.getPositionFloue() != null ? bien.getPositionFloue() : bien.getPositionExacte());
@@ -65,7 +76,7 @@ public record PropertySummaryDto(
                 bien.getTitre(),
                 bien.getDescriptionFr(),
                 bien.getDescriptionAr(),
-                bien.getType() != null ? bien.getType().name() : null,
+                bien.getType(),
                 bien.getStatut() != null ? bien.getStatut().name() : null,
                 bien.getTransaction() != null ? bien.getTransaction().name() : null,
                 bien.getPrix(),
@@ -76,6 +87,7 @@ public record PropertySummaryDto(
                 bien.getNbSdb(),
                 exposeExactLocation ? bien.getAdresse() : bien.getQuartierNom(),
                 bien.getVille(),
+                resolvedVilleAr != null ? resolvedVilleAr : bien.getVilleAr(),
                 bien.getQuartierNom(),
                 GeoPointDto.fromPoint(pointToExpose),
                 photoList,

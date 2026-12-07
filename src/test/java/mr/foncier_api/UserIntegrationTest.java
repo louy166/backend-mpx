@@ -229,7 +229,7 @@ class UserIntegrationTest {
 
         Utilisateur updatedUser = utilisateurRepository.findById(userId).orElseThrow();
         assertEquals("1234567890", updatedUser.getNni());
-        assertEquals(StatutKyc.en_cours, updatedUser.getStatutKyc());
+        assertEquals(StatutKyc.en_attente, updatedUser.getStatutKyc());
         assertFalse(updatedUser.isKycVerifie());
         assertNotNull(updatedUser.getKycRectoUrl());
         assertNotNull(updatedUser.getKycVersoUrl());

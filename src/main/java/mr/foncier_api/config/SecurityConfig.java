@@ -44,9 +44,10 @@ public class SecurityConfig {
     @Bean
     public UserDetailsService userDetailsService() {
         return username -> utilisateurRepository.findByTelephone(username)
-                .map(u -> User.withUsername(u.getTelephone())
+                .or(() -> utilisateurRepository.findByEmailIgnoreCase(username))
+                .map(u -> User.withUsername(u.getTelephone() != null ? u.getTelephone() : u.getEmail())
                         .password(u.getMotDePasseHash() != null ? u.getMotDePasseHash() : "")
-                        .roles(u.getRole().name().toUpperCase())
+                        .roles((u.getRole() != null ? u.getRole() : "particulier").toUpperCase())
                         .disabled(!u.isEstActif())
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non trouvé: " + username));
@@ -68,6 +69,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/auth/**",
+                                "/v1/auth/**",
                                 "/uploads/users/**",
                                 "/uploads/properties/**",
                                 "/api/docs",
@@ -88,8 +90,24 @@ public class SecurityConfig {
                                 "/properties/featured",
                                 "/properties/nearby",
                                 "/properties/*",
-                                "/plans"
+                                "/plans",
+                                "/cities",
+                                "/property-types",
+                                "/v1/properties",
+                                "/v1/properties/featured",
+                                "/v1/properties/nearby",
+                                "/v1/properties/*",
+                                "/v1/plans",
+                                "/v1/cities",
+                                "/v1/property-types"
                         ).permitAll()
+                        .requestMatchers(
+                                "/admin/**",
+                                "/v1/admin/**"
+                        ).hasAnyRole("ADMIN", "SUPER_ADMIN", "ADMINISTRATEUR")
+                        .requestMatchers(
+                                "/uploads/kyc/**"
+                        ).hasAnyRole("ADMIN", "SUPER_ADMIN", "ADMINISTRATEUR", "VERIFICATEUR")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex

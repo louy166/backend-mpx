@@ -3,26 +3,30 @@ package mr.foncier_api.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mr.foncier_api.dto.user.DeviceTokenRequestDto;
+import mr.foncier_api.dto.user.KycStatusDto;
 import mr.foncier_api.dto.user.KycSubmissionResponseDto;
 import mr.foncier_api.dto.user.PhotoUploadResponseDto;
 import mr.foncier_api.dto.user.UpdateProfileRequestDto;
 import mr.foncier_api.dto.user.UpdateRoleRequestDto;
 import mr.foncier_api.dto.user.UserDto;
 import mr.foncier_api.entity.Document;
+import mr.foncier_api.entity.Role;
 import mr.foncier_api.entity.Utilisateur;
 import mr.foncier_api.enums.CategorieDocument;
 import mr.foncier_api.enums.Langue;
 import mr.foncier_api.enums.NiveauConfidentialite;
-import mr.foncier_api.enums.RoleUtilisateur;
 import mr.foncier_api.enums.StatutKyc;
 import mr.foncier_api.enums.StatutVerificationDocument;
 import mr.foncier_api.exception.BusinessException;
 import mr.foncier_api.exception.ErrorCode;
 import mr.foncier_api.repository.DocumentRepository;
+import mr.foncier_api.repository.RoleRepository;
 import mr.foncier_api.repository.UtilisateurRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.time.Instant;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -42,20 +46,19 @@ import java.util.UUID;
 public class UserService {
 
     /**
-     * Rôles autorisés en changement self-service via PUT /users/me/role (Contrat API §3).
-     * Le rôle 'admin' est strictement interdit via cet endpoint.
+     * Rôles autorisés en changement self-service via PUT /users/me/role (Contrat API §3 & Back-office §8).
+     * Les rôles admin, agent_terrain et negociateur sont gérés exclusivement côté back-office admin.
      */
     private static final Set<String> ALLOWED_SELF_SERVICE_ROLES = Set.of(
             "particulier",
             "proprietaire",
             "apporteur",
-            "agent_terrain",
-            "negociateur",
             "verificateur",
             "gestionnaire_locatif"
     );
 
     private final UtilisateurRepository utilisateurRepository;
+    private final RoleRepository roleRepository;
     private final DocumentRepository documentRepository;
     private final FileStorageService fileStorageService;
 
@@ -104,12 +107,20 @@ public class UserService {
         Utilisateur user = getActiveUserOrThrow(userId);
         String requestedRole = dto.role().trim().toLowerCase();
 
-        // Contrat API §3 : Le rôle admin ne peut être assigné que côté serveur
-        if ("admin".equals(requestedRole) || "administrateur".equals(requestedRole)) {
+        // Contrat API §3 & §8 : Les rôles admin et agents ne peuvent être assignés que côté back-office
+        if ("admin".equals(requestedRole) || "super_admin".equals(requestedRole) || "administrateur".equals(requestedRole)) {
             throw new BusinessException(
                     ErrorCode.FORBIDDEN,
                     "Le rôle admin ne peut être assigné que côté serveur",
                     "لا يمكن تعيين دور المسؤول إلا من جانب الخادم"
+            );
+        }
+
+        if ("agent_terrain".equals(requestedRole) || "negociateur".equals(requestedRole)) {
+            throw new BusinessException(
+                    ErrorCode.FORBIDDEN,
+                    "Les agents sont gérés exclusivement depuis le back-office administrateur",
+                    "تتم إدارة الوكلاء حصرياً من لوحة تحكم المسؤول"
             );
         }
 
@@ -122,8 +133,9 @@ public class UserService {
             );
         }
 
-        RoleUtilisateur newRole = RoleUtilisateur.valueOf(requestedRole);
-        user.setRole(newRole);
+        Role roleEntity = roleRepository.findByNomIgnoreCase(requestedRole).orElse(null);
+        user.setRole(requestedRole);
+        user.setRoleRef(roleEntity);
 
         // Maintenir la liste des rôles détenus dans roles[]
         Set<String> rolesSet = new LinkedHashSet<>();
@@ -187,12 +199,20 @@ public class UserService {
         user.setKycVersoUrl(storedVerso.publicUrl());
         user.setKycSelfieUrl(storedSelfie.publicUrl());
         user.setPieceIdentiteId(docRecto.getId());
-        user.setStatutKyc(StatutKyc.en_cours);
+        user.setStatutKyc(StatutKyc.en_attente);
         user.setKycVerifie(false);
+        user.setKycSoumisLe(Instant.now());
+        user.setKycMotifRefus(null);
 
         utilisateurRepository.save(user);
 
         return new KycSubmissionResponseDto(false, "Documents soumis, verification en cours");
+    }
+
+    @Transactional(readOnly = true)
+    public KycStatusDto getMyKycStatus(UUID userId) {
+        Utilisateur user = getActiveUserOrThrow(userId);
+        return KycStatusDto.fromEntity(user);
     }
 
     @Transactional

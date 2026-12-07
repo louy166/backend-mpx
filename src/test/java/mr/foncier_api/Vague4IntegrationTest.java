@@ -77,9 +77,10 @@ class Vague4IntegrationTest {
                 .nom("Ould Ahmed")
                 .prenom("Brahim")
                 .email("brahim.proprio@mail.mr")
-                .role(RoleUtilisateur.proprietaire)
+                .role(RoleUtilisateur.proprietaire.name())
                 .roles(new String[]{"proprietaire"})
                 .plan("gratuit")
+                .kycVerifie(true)
                 .build();
         owner = utilisateurRepository.saveAndFlush(owner);
         ownerToken = jwtService.generateAccessToken(owner);
@@ -89,9 +90,10 @@ class Vague4IntegrationTest {
                 .nom("Mint Sidi")
                 .prenom("Aichetou")
                 .email("aichetou@mail.mr")
-                .role(RoleUtilisateur.particulier)
+                .role(RoleUtilisateur.particulier.name())
                 .roles(new String[]{"particulier"})
                 .plan("gratuit")
+                .kycVerifie(true)
                 .build();
         freeBuyer = utilisateurRepository.saveAndFlush(freeBuyer);
         freeBuyerToken = jwtService.generateAccessToken(freeBuyer);
@@ -101,9 +103,10 @@ class Vague4IntegrationTest {
                 .nom("Diallo")
                 .prenom("Moussa")
                 .email("moussa@mail.mr")
-                .role(RoleUtilisateur.proprietaire)
+                .role(RoleUtilisateur.proprietaire.name())
                 .roles(new String[]{"proprietaire"})
                 .plan("gratuit")
+                .kycVerifie(true)
                 .build();
         subscriber = utilisateurRepository.saveAndFlush(subscriber);
         subscriberToken = jwtService.generateAccessToken(subscriber);
@@ -112,9 +115,10 @@ class Vague4IntegrationTest {
                 .telephone("+22239940004")
                 .nom("Admin")
                 .prenom("System")
-                .role(RoleUtilisateur.admin)
+                .role(RoleUtilisateur.admin.name())
                 .roles(new String[]{"admin"})
                 .plan("vip")
+                .kycVerifie(true)
                 .build();
         admin = utilisateurRepository.saveAndFlush(admin);
         adminToken = jwtService.generateAccessToken(admin);

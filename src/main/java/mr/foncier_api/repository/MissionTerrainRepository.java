@@ -37,6 +37,10 @@ public interface MissionTerrainRepository extends JpaRepository<MissionTerrain, 
 
     boolean existsByBienIdAndAgentId(UUID bienId, UUID agentId);
 
+    long countByAgentId(UUID agentId);
+
+    long countByAgentIdAndStatut(UUID agentId, StatutMissionTerrain statut);
+
     @Query(value = "SELECT nextval('public.seq_mission_reference')", nativeQuery = true)
     Long getNextReferenceSequenceValue();
 }

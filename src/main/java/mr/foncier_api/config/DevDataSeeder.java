@@ -59,10 +59,10 @@ public class DevDataSeeder {
             return;
         }
 
-        Utilisateur proprio1 = getOrCreateUser("+22236100001", "Ould Sidi", "Mohamed", RoleUtilisateur.proprietaire, "premium");
-        Utilisateur proprio2 = getOrCreateUser("+22236100002", "Mint Abdallahi", "Mariem", RoleUtilisateur.proprietaire, "vip");
-        Utilisateur adminUser = getOrCreateUser("+22236100003", "Ba", "Amadou", RoleUtilisateur.admin, "vip");
-        Utilisateur fieldAgent = getOrCreateUser("+22236100004", "Ould Brahim", "Sidi", RoleUtilisateur.agent_terrain, "premium");
+        Utilisateur proprio1 = getOrCreateUser("+22236100001", "Ould Sidi", "Mohamed", RoleUtilisateur.proprietaire.name(), "premium");
+        Utilisateur proprio2 = getOrCreateUser("+22236100002", "Mint Abdallahi", "Mariem", RoleUtilisateur.proprietaire.name(), "vip");
+        Utilisateur adminUser = getOrCreateUser("+22236100003", "Ba", "Amadou", RoleUtilisateur.admin.name(), "vip");
+        Utilisateur fieldAgent = getOrCreateUser("+22236100004", "Ould Brahim", "Sidi", RoleUtilisateur.agent_terrain.name(), "premium");
 
         Bien firstBien = null;
 
@@ -204,7 +204,7 @@ public class DevDataSeeder {
             String telephone,
             String nom,
             String prenom,
-            RoleUtilisateur role,
+            String role,
             String plan
     ) {
         return utilisateurRepository.findByTelephone(telephone)
@@ -214,11 +214,11 @@ public class DevDataSeeder {
                                 .nom(nom)
                                 .prenom(prenom)
                                 .role(role)
-                                .roles(new String[]{role.name()})
+                                .roles(new String[]{role})
                                 .plan(plan)
                                 .langue(Langue.fr)
                                 .kycVerifie(true)
-                                .statutKyc(StatutKyc.verifie)
+                                .statutKyc(StatutKyc.approuve)
                                 .estActif(true)
                                 .build()
                 ));
@@ -250,12 +250,14 @@ public class DevDataSeeder {
         Point exact = GeoUtils.createPoint(lat, lng);
         Point fuzzy = GeoUtils.generateFuzzyPoint(exact, 250);
 
+        String villeAr = "Nouadhibou".equalsIgnoreCase(ville) ? "نواذيبو" : "نواكشوط";
+
         Bien bien = Bien.builder()
                 .reference(ref)
                 .titre(titre)
                 .descriptionFr(descFr)
                 .descriptionAr(descAr)
-                .type(type)
+                .type(type.name())
                 .transaction(transaction)
                 .prix(new BigDecimal(prix))
                 .devise("MRU")
@@ -265,7 +267,9 @@ public class DevDataSeeder {
                 .nbSdb(sdb)
                 .adresse(adresse)
                 .ville(ville)
+                .villeAr(villeAr)
                 .quartierNom(quartier)
+                .estBati(type != TypeBien.terrain)
                 .positionExacte(exact)
                 .positionFloue(fuzzy)
                 .rayonFlouM(250)

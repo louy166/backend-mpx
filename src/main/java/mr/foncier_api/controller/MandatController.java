@@ -26,7 +26,7 @@ import java.util.UUID;
  * Contrôleur des Mandats immobiliers (Contrat API §6).
  */
 @RestController
-@RequestMapping("/mandats")
+@RequestMapping({"/mandats", "/v1/mandats"})
 @RequiredArgsConstructor
 public class MandatController {
 

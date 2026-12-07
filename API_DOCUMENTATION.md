@@ -11,67 +11,80 @@
 
 1. [Conventions Générales & Configuration](#1-conventions-générales--configuration)
 2. [Flux d'Authentification OTP (Vue d'ensemble)](#2-flux-dauthentification-otp-vue-densemble)
-3. [Endpoints d'Authentification (`/auth`)](#3-endpoints-dauthentification-auth)
-   - [3.1 Demander un code OTP (`POST /auth/request-otp`)](#31-demander-un-code-otp)
-   - [3.2 Vérifier le code OTP & Se connecter (`POST /auth/verify-otp`)](#32-vérifier-le-code-otp--se-connecter)
-   - [3.3 Rafraîchir la session (`POST /auth/refresh`)](#33-rafraîchir-la-session-rotation-du-refresh-token)
-   - [3.4 Fermer la session (`POST /auth/logout`)](#34-fermer-la-session)
-4. [Endpoints Utilisateurs, Profils, Rôles & KYC (`/users/me`)](#4-endpoints-utilisateurs-profils-rôles--kyc-usersme)
-   - [4.1 Récupérer mon profil (`GET /users/me`)](#41-récupérer-mon-profil)
-   - [4.2 Mettre à jour mon profil (`PUT /users/me`)](#42-mettre-à-jour-mon-profil)
-   - [4.3 Téléverser ma photo de profil (`POST /users/me/photo`)](#43-téléverser-ma-photo-de-profil)
-   - [4.4 Changer de rôle (`PUT /users/me/role`)](#44-changer-de-rôle)
-   - [4.5 Soumettre les documents KYC (`POST /users/me/kyc`)](#45-soumettre-les-documents-kyc)
-   - [4.6 Enregistrer un token push FCM/APNs (`PUT /users/me/device`)](#46-enregistrer-un-token-push-fcmapns)
-5. [Endpoints Biens Immobiliers, Recherche PostGIS & Favoris (`/properties` & `/users/me`)](#5-endpoints-biens-immobiliers-recherche-postgis--favoris-v1properties--usersme)
-   - [5.1 Catalogue public & recherche multicritère (`GET /properties`)](#51-catalogue-public--recherche-multicritère)
-   - [5.2 Biens en vedette (`GET /properties/featured`)](#52-biens-en-vedette)
-   - [5.3 Biens à proximité GPS PostGIS (`GET /properties/nearby`)](#53-biens-à-proximité-gps-postgis)
-   - [5.4 Détail complet d'un bien (`GET /properties/:id`)](#54-détail-complet-dun-bien)
-   - [5.5 Créer un bien (`POST /properties`)](#55-créer-un-bien)
-   - [5.6 Modifier un bien (`PUT /properties/:id`)](#56-modifier-un-bien)
-   - [5.7 Téléverser des photos de bien (`POST /properties/:id/photos`)](#57-téléverser-des-photos-de-bien)
-   - [5.8 Modérer / Publier le statut d'un bien (`PATCH /properties/:id/status`)](#58-modérer--publier-le-statut-dun-bien)
-   - [5.9 Lister mes biens (`GET /users/me/properties`)](#59-lister-mes-biens)
-   - [5.10 Gérer mes favoris (`POST`, `DELETE`, `GET /users/me/favorites`)](#510-gérer-mes-favoris)
-   - [5.11 Téléverser un document foncier (`POST /properties/:id/documents`)](#511-téléverser-un-document-foncier)
-6. [Endpoints Déverrouillages des Coordonnées (`/properties/:id/unlock` & `/users/me/unlocks`)](#6-endpoints-déverrouillages-des-coordonnées)
-   - [6.1 Déverrouiller les coordonnées d'un bien (`POST /properties/:id/unlock`)](#61-déverrouiller-les-coordonnées-dun-bien)
-   - [6.2 Historique de mes déverrouillages (`GET /users/me/unlocks`)](#62-historique-de-mes-déverrouillages)
-7. [Endpoints Notifications In-App (`/notifications`)](#7-endpoints-notifications-in-app-notifications)
-   - [7.1 Lister mes notifications (`GET /notifications`)](#71-lister-mes-notifications)
-   - [7.2 Marquer une notification comme lue (`PATCH /notifications/:id/read`)](#72-marquer-une-notification-comme-lue)
-   - [7.3 Tout marquer comme lu (`POST /notifications/read-all`)](#73-tout-marquer-comme-lu)
-8. [Endpoints Abonnements, Plans & Factures (`/plans`, `/subscriptions` & `/users/me`)](#8-endpoints-abonnements-plans--factures)
-   - [8.1 Liste publique des plans (`GET /plans`)](#81-liste-publique-des-plans)
-   - [8.2 Souscrire à un plan (`POST /subscriptions`)](#82-souscrire-à-un-plan)
-   - [8.3 Consulter mon abonnement actif (`GET /users/me/subscription`)](#83-consulter-mon-abonnement-actif)
-   - [8.4 Historique de mes factures (`GET /users/me/invoices`)](#84-historique-de-mes-factures)
-9. [Endpoints Mandats Immobiliers (`/mandats`)](#9-endpoints-mandats-immobiliers-mandats)
-   - [9.1 Lister mes mandats (`GET /mandats`)](#91-lister-mes-mandats)
-   - [9.2 Créer un mandat (`POST /mandats`)](#92-créer-un-mandat)
-   - [9.3 Modifier le statut d'un mandat (`PATCH /mandats/:id/status`)](#93-modifier-le-statut-dun-mandat)
-10. [Endpoints Opérations & Missions Terrain (`/missions`)](#10-endpoints-opérations--missions-terrain-missions)
-    - [10.1 Lister les missions (`GET /missions`)](#101-lister-les-missions)
-    - [10.2 Assigner une mission terrain (`POST /missions`)](#102-assigner-une-mission-terrain-back-office)
-    - [10.3 Détail d'une mission & bien associé (`GET /missions/:id`)](#103-détail-dune-mission--bien-associé)
-    - [10.4 Exécuter / Clôturer une mission (`PATCH /missions/:id`)](#104-exécuter--clôturer-une-mission)
-    - [10.5 Téléverser les photos de vérification (`POST /missions/:id/photos`)](#105-téléverser-les-photos-de-vérification)
-11. [Documentation Interactive OpenAPI / Swagger UI (`/api/docs`)](#11-documentation-interactive-openapi--swagger-ui-apidocs)
-12. [Structure des Tokens JWT & Objet `User`](#12-structure-des-tokens-jwt--objet-user)
-13. [Format Standardisé des Erreurs & Localisation (`fr` / `ar`)](#13-format-standardisé-des-erreurs--localisation-fr--ar)
-14. [Enveloppe de Pagination & Coordonnées GPS](#14-enveloppe-de-pagination--coordonnées-gps)
+3. [Endpoints d'Authentification (`/v1/auth`)](#3-endpoints-dauthentification-v1auth)
+   - [3.1 Demander un code OTP (`POST /v1/auth/request-otp`)](#31-demander-un-code-otp)
+   - [3.2 Vérifier le code OTP & Se connecter (`POST /v1/auth/verify-otp`)](#32-vérifier-le-code-otp--se-connecter)
+   - [3.3 Rafraîchir la session (`POST /v1/auth/refresh`)](#33-rafraîchir-la-session-rotation-du-refresh-token)
+   - [3.4 Fermer la session (`POST /v1/auth/logout`)](#34-fermer-la-session)
+4. [Endpoints Utilisateurs, Profils, Rôles & KYC (`/v1/users/me`)](#4-endpoints-utilisateurs-profils-rôles--kyc-v1usersme)
+   - [4.1 Récupérer mon profil (`GET /v1/users/me`)](#41-récupérer-mon-profil)
+   - [4.2 Mettre à jour mon profil (`PUT /v1/users/me`)](#42-mettre-à-jour-mon-profil)
+   - [4.3 Téléverser ma photo de profil (`POST /v1/users/me/photo`)](#43-téléverser-ma-photo-de-profil)
+   - [4.4 Changer de rôle (`PUT /v1/users/me/role`)](#44-changer-de-rôle)
+   - [4.5 Soumettre les documents KYC (`POST /v1/users/me/kyc`)](#45-soumettre-les-documents-kyc)
+   - [4.6 Consulter mon statut KYC (`GET /v1/users/me/kyc-status`)](#46-consulter-mon-statut-kyc)
+   - [4.7 Enregistrer un token push FCM/APNs (`PUT /v1/users/me/device`)](#47-enregistrer-un-token-push-fcmapns)
+5. [Endpoints Biens Immobiliers, Recherche PostGIS & Favoris (`/v1/properties` & `/v1/users/me`)](#5-endpoints-biens-immobiliers-recherche-postgis--favoris-v1properties--v1usersme)
+   - [5.1 Catalogue public & recherche multicritère (`GET /v1/properties`)](#51-catalogue-public--recherche-multicritère)
+   - [5.2 Biens en vedette (`GET /v1/properties/featured`)](#52-biens-en-vedette)
+   - [5.3 Biens à proximité GPS PostGIS (`GET /v1/properties/nearby`)](#53-biens-à-proximité-gps-postgis)
+   - [5.4 Détail complet d'un bien (`GET /v1/properties/:id`)](#54-détail-complet-dun-bien)
+   - [5.5 Créer un bien (`POST /v1/properties`)](#55-créer-un-bien)
+   - [5.6 Modifier un bien (`PUT /v1/properties/:id`)](#56-modifier-un-bien)
+   - [5.7 Téléverser des photos de bien (`POST /v1/properties/:id/photos`)](#57-téléverser-des-photos-de-bien)
+   - [5.8 Modérer / Publier le statut d'un bien (`PATCH /v1/properties/:id/status`)](#58-modérer--publier-le-statut-dun-bien)
+   - [5.9 Lister mes biens (`GET /v1/users/me/properties`)](#59-lister-mes-biens)
+   - [5.10 Gérer mes favoris (`POST`, `DELETE`, `GET /v1/users/me/favorites`)](#510-gérer-mes-favoris)
+   - [5.11 Gérer mes groupes de favoris (`/v1/users/me/favorite-groups`)](#511-gérer-mes-groupes-de-favoris)
+   - [5.12 Téléverser un document foncier (`POST /v1/properties/:id/documents`)](#512-téléverser-un-document-foncier)
+6. [Endpoints Déverrouillages des Coordonnées (`/v1/properties/:id/unlock` & `/v1/users/me/unlocks`)](#6-endpoints-déverrouillages-des-coordonnées)
+   - [6.1 Déverrouiller les coordonnées d'un bien (`POST /v1/properties/:id/unlock`)](#61-déverrouiller-les-coordonnées-dun-bien)
+   - [6.2 Historique de mes déverrouillages (`GET /v1/users/me/unlocks`)](#62-historique-de-mes-déverrouillages)
+7. [Endpoints Notifications In-App (`/v1/notifications`)](#7-endpoints-notifications-in-app-notifications)
+   - [7.1 Lister mes notifications (`GET /v1/notifications`)](#71-lister-mes-notifications)
+   - [7.2 Marquer une notification comme lue (`PATCH /v1/notifications/:id/read`)](#72-marquer-une-notification-comme-lue)
+   - [7.3 Tout marquer comme lu (`POST /v1/notifications/read-all`)](#73-tout-marquer-comme-lu)
+8. [Endpoints Abonnements, Plans & Factures (`/v1/plans`, `/v1/subscriptions` & `/v1/users/me`)](#8-endpoints-abonnements-plans--factures)
+   - [8.1 Liste publique des plans (`GET /v1/plans`)](#81-liste-publique-des-plans)
+   - [8.2 Souscrire à un plan (`POST /v1/subscriptions`)](#82-souscrire-à-un-plan)
+   - [8.3 Consulter mon abonnement actif (`GET /v1/users/me/subscription`)](#83-consulter-mon-abonnement-actif)
+   - [8.4 Historique de mes factures (`GET /v1/users/me/invoices`)](#84-historique-de-mes-factures)
+9. [Endpoints Mandats Immobiliers (`/v1/mandats`)](#9-endpoints-mandats-immobiliers-mandats)
+   - [9.1 Lister mes mandats (`GET /v1/mandats`)](#91-lister-mes-mandats)
+   - [9.2 Créer un mandat (`POST /v1/mandats`)](#92-créer-un-mandat)
+   - [9.3 Modifier le statut d'un mandat (`PATCH /v1/mandats/:id/status`)](#93-modifier-le-statut-dun-mandat)
+10. [Endpoints Opérations & Missions Terrain (`/v1/missions`)](#10-endpoints-opérations--missions-terrain-missions)
+    - [10.1 Lister les missions (`GET /v1/missions`)](#101-lister-les-missions)
+    - [10.2 Assigner une mission terrain (`POST /v1/missions`)](#102-assigner-une-mission-terrain-back-office)
+    - [10.3 Détail d'une mission & bien associé (`GET /v1/missions/:id`)](#103-détail-dune-mission--bien-associé)
+    - [10.4 Exécuter / Clôturer une mission (`PATCH /v1/missions/:id`)](#104-exécuter--clôturer-une-mission)
+    - [10.5 Téléverser les photos de vérification (`POST /v1/missions/:id/photos`)](#105-téléverser-les-photos-de-vérification)
+11. [Référentiels Publics (`/v1/cities` & `/v1/property-types`)](#11-référentiels-publics-v1cities--v1property-types)
+12. [Endpoints Back-Office Administrateur (`/v1/admin/**`)](#12-endpoints-back-office-administrateur-v1admin)
+    - [12.1 Gestion des Utilisateurs & Comptes de test (`/v1/admin/users`)](#121-gestion-des-utilisateurs--comptes-de-test)
+    - [12.2 Annonces & Statistiques Dashboard (`/v1/admin/properties`, `/v1/admin/dashboard/stats`)](#122-annonces--statistiques-dashboard)
+    - [12.3 Types de Biens (`/v1/admin/property-types`)](#123-types-de-biens)
+    - [12.4 Villes FR/AR (`/v1/admin/cities`)](#124-villes-frar)
+    - [12.5 Modération KYC (`/v1/admin/kyc`)](#125-modération-kyc)
+    - [12.6 Agents de Terrain & Négociateurs (`/v1/admin/agents`)](#126-agents-de-terrain--négociateurs)
+    - [12.7 Rôles & Permissions (`/v1/admin/roles`)](#127-rôles--permissions)
+    - [12.8 Titres Fonciers (`/v1/admin/titres-fonciers`)](#128-titres-fonciers)
+13. [Documentation Interactive OpenAPI / Swagger UI (`/api/docs`)](#13-documentation-interactive-openapi--swagger-ui-apidocs)
+14. [Structure des Tokens JWT, Objet `User` & Enums](#14-structure-des-tokens-jwt-objet-user--enums)
+15. [Format Standardisé des Erreurs & Localisation (`fr` / `ar`)](#15-format-standardisé-des-erreurs--localisation-fr--ar)
+16. [Enveloppe de Pagination & Coordonnées GPS](#16-enveloppe-de-pagination--coordonnées-gps)
 
 ---
 
 ## 1. Conventions Générales & Configuration
 
-### URLs de base
+### URLs de base & Préfixe `/v1`
 | Environnement | Base URL |
 | :--- | :--- |
-| **Développement local** | `http://localhost:8080` *(Swagger UI : `http://localhost:8080/api/docs`)* |
-| **Production** | `https://api.fonciermauritanie.mr` |
+| **Développement local** | `http://localhost:8080/v1` *(Swagger UI : `http://localhost:8080/api/docs`)* |
+| **Production** | `https://api.fonciermauritanie.mr/v1` |
 
+> **Double mapping `/v1/...` et `/...` :** Tous les endpoints REST sont exposés simultanément sous `/v1/...` (préfixe recommandé pour Mobile & Back-Office) **et** à la racine `/...` pour rétrocompatibilité (ou lorsque le reverse proxy réécrit le préfixe `/v1`).  
 > **Attention dans Postman / Insomnia :** Veillez à ne pas laisser d'espace à la fin de l'URL (ex. `%20`).
 
 ### En-têtes HTTP (Headers)
@@ -90,40 +103,40 @@
 
 ## 2. Flux d'Authentification OTP (Vue d'ensemble)
 
-L'authentification s'effectue **sans mot de passe** en 2 étapes par SMS OTP. Si le numéro de téléphone n'est pas encore enregistré, **le compte utilisateur est créé automatiquement** lors de la validation du premier code OTP avec le rôle `particulier` et l'abonnement `gratuit`.
+L'authentification s'effectue **sans mot de passe** en 2 étapes par **OTP SMS ou Email**. Si le numéro de téléphone ou l'adresse email n'est pas encore enregistré, **le compte utilisateur est créé automatiquement** lors de la validation du premier code OTP avec le rôle `particulier` et l'abonnement `gratuit` (`telephone` est nullable pour les comptes créés uniquement par email).
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant App as Client HTTP
-    participant API as Backend API (/auth)
+    participant API as Backend API (/v1/auth)
     participant DB as PostgreSQL
 
-    App->>API: POST /auth/request-otp { "telephone": "+22237123456" }
+    App->>API: POST /v1/auth/request-otp { "telephone": "+22237123456" } ou { "email": "user@example.com" }
     API-->>App: 200 OK { "message": "OTP envoyé", "expires_in": 300 }
     
     Note over App,API: En environnement de dev : le code OTP est affiché dans la console backend<br/>et le code fixe "123456" est accepté.
 
-    App->>API: POST /auth/verify-otp { "telephone": "+22237123456", "otp": "123456" }
+    App->>API: POST /v1/auth/verify-otp { "telephone" | "email", "otp": "123456" }
     API->>DB: Recherche ou auto-création de l'utilisateur
     API-->>App: 200 OK { "access_token", "refresh_token", "user": { ... } }
 
     Note over App,API: Lorsque l'access_token expire (401 UNAUTHORIZED) :
-    App->>API: POST /auth/refresh { "refresh_token": "<ancien_refresh_token>" }
+    App->>API: POST /v1/auth/refresh { "refresh_token": "<ancien_refresh_token>" }
     API-->>App: 200 OK { "access_token": "<nouveau>", "refresh_token": "<nouveau>" }
 ```
 
 ---
 
-## 3. Endpoints d'Authentification (`/auth`)
+## 3. Endpoints d'Authentification (`/v1/auth`)
 
 ### 3.1 Demander un code OTP
 
-Génère et envoie un code OTP à 6 chiffres valable **5 minutes (300 secondes)**.
+Génère et envoie un code OTP à 6 chiffres valable **5 minutes (300 secondes)** par **SMS** ou **Email**.
 
-* **Méthode & URL :** `POST /auth/request-otp`
+* **Méthode & URL :** `POST /v1/auth/request-otp` *(alias `POST /auth/request-otp`)*
 * **Accès :** Public
-* **Rate Limiting :** Maximum **3 demandes par minute** et par numéro de téléphone. Au-delà, l'API retourne `429 Too Many Requests` avec le header `Retry-After` (en secondes).
+* **Rate Limiting :** Maximum **3 demandes par minute** et par identifiant (numéro de téléphone ou adresse email). Au-delà, l'API retourne `429 Too Many Requests` avec le header `Retry-After` (en secondes).
 
 #### Corps de la requête (Request Body)
 ```json
@@ -131,7 +144,16 @@ Génère et envoie un code OTP à 6 chiffres valable **5 minutes (300 secondes)*
   "telephone": "+22237123456"
 }
 ```
-> **Contrainte :** Le numéro doit obligatoirement commencer par l'indicatif mauritanien `+222` suivi de 8 chiffres (`^\+222\d{8}$`).
+*Ou par adresse email :*
+```json
+{
+  "email": "user@example.com"
+}
+```
+> **Contraintes :**
+> * **Au moins un des deux champs** (`telephone` ou `email`) est obligatoire (`400 VALIDATION_ERROR` sinon).
+> * Si `telephone` est fourni, il doit respecter le format mauritanien `^\+222\d{8}$`.
+> * Si `email` est fourni, il doit être une adresse email valide.
 
 #### Réponse `200 OK`
 ```json
@@ -143,30 +165,38 @@ Génère et envoie un code OTP à 6 chiffres valable **5 minutes (300 secondes)*
 
 #### Exemple d'appel (`cURL`)
 ```bash
-curl -X POST http://localhost:8080/auth/request-otp \
+curl -X POST http://localhost:8080/v1/auth/request-otp \
   -H "Content-Type: application/json" \
   -H "Accept-Language: fr" \
-  -d '{"telephone": "+22237123456"}'
+  -d '{"email": "user@example.com"}'
 ```
 
 ---
 
 ### 3.2 Vérifier le code OTP & Se connecter
 
-Vérifie le code OTP à 6 chiffres, crée automatiquement l'utilisateur s'il s'agit de sa première connexion, et retourne le couple de jetons JWT ainsi que le profil utilisateur complet.
+Vérifie le code OTP à 6 chiffres (SMS ou Email), crée automatiquement l'utilisateur s'il s'agit de sa première connexion, et retourne le couple de jetons JWT ainsi que le profil utilisateur complet.
 
-* **Méthode & URL :** `POST /auth/verify-otp`
+* **Méthode & URL :** `POST /v1/auth/verify-otp` *(alias `POST /auth/verify-otp`)*
 * **Accès :** Public
 
 #### Mode Développement (`dev`)
 1. Le code aléatoire généré lors de `/request-otp` est affiché dans les logs du serveur :
-   `[OTP SMS SIMULATION] Téléphone: +22237123456 | Code généré: 849201 (ou code dev: 123456)`
+   `[OTP SMS SIMULATION] Téléphone: +22237123456 | Code généré: 849201 (ou code dev: 123456)`  
+   `[OTP EMAIL SIMULATION] Email: user@example.com | Code généré: 849201 (ou code dev: 123456)`
 2. Le code de test universel **`123456`** est également accepté en local.
 
 #### Corps de la requête (Request Body)
 ```json
 {
   "telephone": "+22237123456",
+  "otp": "123456"
+}
+```
+*Ou par email :*
+```json
+{
+  "email": "user@example.com",
   "otp": "123456"
 }
 ```
@@ -183,11 +213,15 @@ Vérifie le code OTP à 6 chiffres, crée automatiquement l'utilisateur s'il s'a
     "prenom": null,
     "email": null,
     "role": "particulier",
+    "role_id": "a1b2c3d4-0000-4000-8000-000000000001",
+    "permissions": ["view_properties", "manage_favorites"],
     "photo_url": null,
     "nni": null,
     "kyc_verifie": false,
-    "date_inscription": "2026-10-23T20:19:10.809200Z",
-    "derniere_connexion": "2026-10-23T20:19:10.825100Z",
+    "statut_kyc": "non_verifie",
+    "est_actif": true,
+    "date_inscription": "2026-12-07T11:19:10.809200Z",
+    "derniere_connexion": "2026-12-07T11:19:10.825100Z",
     "plan": "gratuit",
     "langue": "fr"
   }
@@ -287,9 +321,9 @@ curl -X POST http://localhost:8080/users/me/photo \
 ---
 
 ### 4.4 Changer de rôle
-* **Méthode & URL :** `PUT /users/me/role`
-* **Rôles autorisés :** `particulier`, `proprietaire`, `apporteur`, `agent_terrain`, `negociateur`, `verificateur`, `gestionnaire_locatif`
-* **Sécurité :** Toute tentative d'envoyer `{"role": "admin"}` retourne **`403 FORBIDDEN`**.
+* **Méthode & URL :** `PUT /v1/users/me/role` *(alias `PUT /users/me/role`)*
+* **Rôles autorisés en self-service :** `particulier`, `proprietaire`, `apporteur`, `verificateur`, `gestionnaire_locatif`
+* **Sécurité :** Toute tentative d'envoyer `admin`, `super_admin`, `administrateur`, `agent_terrain` ou `negociateur` retourne **`403 FORBIDDEN`** (les rôles admin et agents sont gérés exclusivement dans le back-office administrateur).
 
 ```json
 {
@@ -300,11 +334,12 @@ curl -X POST http://localhost:8080/users/me/photo \
 ---
 
 ### 4.5 Soumettre les documents KYC
-* **Méthode & URL :** `POST /users/me/kyc`
+* **Méthode & URL :** `POST /v1/users/me/kyc` *(alias `POST /users/me/kyc`)*
 * **Content-Type :** `multipart/form-data` (`nni` à 10 chiffres + fichiers `recto`, `verso`, `selfie`)
+* **Comportement :** Enregistre les 3 documents avec empreinte `SHA-256`, passe `statut_kyc` à `en_attente`, renseigne `date_soumission` et réinitialise `motif_refus`.
 
 ```bash
-curl -X POST http://localhost:8080/users/me/kyc \
+curl -X POST http://localhost:8080/v1/users/me/kyc \
   -H "Authorization: Bearer <access_token>" \
   -F "nni=1234567890" \
   -F "recto=@/chemin/vers/cni_recto.jpg" \
@@ -314,8 +349,24 @@ curl -X POST http://localhost:8080/users/me/kyc \
 
 ---
 
-### 4.6 Enregistrer un token push FCM/APNs
-* **Méthode & URL :** `PUT /users/me/device`
+### 4.6 Consulter mon statut KYC
+* **Méthode & URL :** `GET /v1/users/me/kyc-status` *(alias `GET /users/me/kyc-status`)*
+* **Accès :** Authentifié (`Bearer <access_token>`)
+* **Statuts possibles :** `non_verifie`, `en_attente`, `approuve`, `refuse`
+
+#### Réponse `200 OK`
+```json
+{
+  "statut": "en_attente",
+  "date_soumission": "2026-12-07T10:15:00Z",
+  "motif_refus": null
+}
+```
+
+---
+
+### 4.7 Enregistrer un token push FCM/APNs
+* **Méthode & URL :** `PUT /v1/users/me/device` *(alias `PUT /users/me/device`)*
 
 ```json
 {
@@ -339,19 +390,23 @@ Retourne la liste paginée des biens au statut `publie`. Si un header `Authoriza
 #### Paramètres de requête (Query Params)
 | Paramètre | Type | Défaut | Description |
 | :--- | :--- | :---: | :--- |
-| `type` | `string` | — | `terrain`, `maison`, `appartement`, `bureau`, `commercial`, `autre` |
+| `type` | `string` | — | Code ou nom FR d'un type de bien actif géré en back-office (`terrain`, `maison`, `appartement`, `bureau`, `commercial`, `villa`, `immeuble`, `ferme`, `entrepot`, `autre`, ou types personnalisés) |
 | `transaction` | `string` | — | `vente`, `location`, `colocation` |
 | `ville` | `string` | — | Filtre exact insensible à la casse (ex. `Nouakchott`, `Nouadhibou`) |
 | `prix_min` | `number` | — | Prix minimum en MRU |
 | `prix_max` | `number` | — | Prix maximum en MRU |
 | `surface_min` | `number` | — | Surface minimale en m² |
 | `chambres_min` | `integer` | — | Nombre minimal de chambres |
+| `est_bati` | `boolean` | — | Filtre terrain bâti (`true`) ou non bâti (`false`) |
+| `titre_foncier` | `string` | — | Filtre partiel insensible à la casse sur la référence du titre foncier (ex. `TF-12345`) |
 | `lat` & `lng` | `number` | — | Coordonnées GPS centre pour recherche radiale PostGIS (`ST_DWithin`) |
 | `rayon_km` | `number` | `10` | Rayon de recherche en kilomètres autour de `(lat, lng)` |
 | `tri` | `string` | `recent` | `recent`, `prix_asc`, `prix_desc`, `populaire` |
 | `q` | `string` | — | Recherche plein texte sur titre, description, quartier, ville, référence |
 | `page` | `integer` | `1` | Numéro de page (>= 1) |
 | `per_page` | `integer` | `20` | Éléments par page (max `100`) |
+
+> **Traduction arabe (`ville_ar`) :** Chaque objet retourné dans `PropertySummaryDto` et `PropertyDetailDto` inclut automatiquement `"ville_ar"` (ex. `"نواكشوط"`) résolu depuis le référentiel des villes.
 
 #### Exemple d'appel (`cURL`)
 ```bash
@@ -405,6 +460,8 @@ Retourne le détail complet d'un bien, incluant l'objet `proprietaire` (sans exp
   "description": "Magnifique villa titrée de 5 chambres...",
   "description_ar": "فيلا حديثة مع مسبح وحديقة في تفرغ زينة",
   "type": "maison",
+  "type_nom_fr": "Maison",
+  "type_nom_ar": "منزل",
   "status": "publie",
   "transaction": "vente",
   "prix": 38000000.00,
@@ -413,8 +470,14 @@ Retourne le détail complet d'un bien, incluant l'objet `proprietaire` (sans exp
   "nombre_pieces": 7,
   "nombre_chambres": 5,
   "nombre_salles_bain": 4,
+  "est_bati": true,
+  "rues_adjacentes": ["Rue Ahmed Ould Mohamed", "Avenue Gamal"],
+  "nombre_etages": 1,
+  "titre_foncier": "TF-12345-NKC",
+  "type_titre": "titre_foncier",
   "adresse": "Tevragh Zeina",
   "ville": "Nouakchott",
+  "ville_ar": "نواكشوط",
   "quartier": "Tevragh Zeina",
   "localisation": {
     "latitude": 18.0998,
@@ -444,23 +507,26 @@ Retourne le détail complet d'un bien, incluant l'objet `proprietaire` (sans exp
 
 ### 5.5 Créer un bien
 
-Crée une nouvelle annonce immobilière (`brouillon` par défaut, ou `soumis`), génère automatiquement sa référence unique `FM-AAAA-NNNNN` et calcule sa coordonnée floutée PostGIS.
+Crée une nouvelle annonce immobilière (`brouillon` par défaut, ou `soumis`), génère automatiquement sa référence unique `FM-AAAA-NNNNN`, résout automatiquement `ville_ar` et calcule sa coordonnée floutée PostGIS.
 
-* **Méthode & URL :** `POST /properties`
+* **Méthode & URL :** `POST /v1/properties` *(alias `POST /properties`)*
 * **Accès :** Authentifié (`Bearer <access_token>`)
+* **Blocage KYC obligatoire :** Retourne **`403 FORBIDDEN`** si l'utilisateur connecté a `kyc_verifie == false` *(les rôles `admin` / `super_admin` sont exemptés)*.
 
 #### Corps de la requête (Request Body)
 ```json
 {
-  "titre": "Villa 4 chambres Tevragh Zeina",
-  "description": "Belle villa spacieuse avec cour arborée",
-  "type": "maison",
+  "titre": "Terrain angle Tevragh Zeina",
+  "description": "Parcelle viabilisée proche des axes principaux",
+  "type": "terrain",
   "transaction": "vente",
   "prix": 25000000,
-  "surface_m2": 350,
-  "nombre_pieces": 5,
-  "nombre_chambres": 4,
-  "nombre_salles_bain": 3,
+  "surface_m2": 600,
+  "est_bati": false,
+  "rues_adjacentes": ["Rue Ahmed Ould Mohamed", "Avenue Gamal"],
+  "nombre_etages": 0,
+  "titre_foncier": "TF-12345-NKC",
+  "type_titre": "titre_foncier",
   "adresse": "Ilot K, Tevragh Zeina",
   "ville": "Nouakchott",
   "quartier": "Tevragh Zeina",
@@ -471,6 +537,7 @@ Crée une nouvelle annonce immobilière (`brouillon` par défaut, ou `soumis`), 
   "status": "brouillon"
 }
 ```
+> **Valeurs `type_titre` acceptées :** `titre_foncier`, `permis_occuper`, `concession`, `autre`.
 
 #### Réponse `201 Created`
 Retourne l'objet `PropertyDetail` complet créé.
@@ -479,9 +546,9 @@ Retourne l'objet `PropertyDetail` complet créé.
 
 ### 5.6 Modifier un bien
 
-Met à jour partiellement un bien existant. Seul le propriétaire du bien (ou un administrateur) est autorisé à effectuer cette opération (`403 FORBIDDEN` sinon).
+Met à jour partiellement un bien existant (y compris `est_bati`, `rues_adjacentes`, `nombre_etages`, `titre_foncier`, `type_titre`, et résolution automatique de `ville_ar` si `ville` change). Seul le propriétaire du bien (ou un administrateur) est autorisé à effectuer cette opération (`403 FORBIDDEN` sinon).
 
-* **Méthode & URL :** `PUT /properties/:id`
+* **Méthode & URL :** `PUT /v1/properties/:id` *(alias `PUT /properties/:id`)*
 * **Accès :** Authentifié — Propriétaire uniquement (`Bearer <access_token>`)
 
 ```bash
@@ -557,19 +624,46 @@ curl -X GET "http://localhost:8080/users/me/properties?status=brouillon" \
 
 ### 5.10 Gérer mes favoris
 
-* **Ajouter aux favoris :** `POST /users/me/favorites/:propertyId` (idempotent)
+* **Ajouter aux favoris :** `POST /v1/users/me/favorites/:propertyId` (idempotent)
   ```json
   { "message": "Ajouté aux favoris", "est_favori": true }
   ```
-* **Retirer des favoris :** `DELETE /users/me/favorites/:propertyId` (idempotent)
+* **Retirer des favoris :** `DELETE /v1/users/me/favorites/:propertyId` (idempotent)
   ```json
   { "message": "Retiré des favoris", "est_favori": false }
   ```
-* **Lister mes favoris (paginée) :** `GET /users/me/favorites?page=1&per_page=20` -> retourne une `PageResponse<Property>` où chaque bien a `"est_favori": true`.
+* **Lister mes favoris (paginée) :** `GET /v1/users/me/favorites?page=1&per_page=20` -> retourne une `PageResponse<Property>` où chaque bien a `"est_favori": true`.
 
 ---
 
-### 5.11 Téléverser un document foncier
+### 5.11 Gérer mes groupes de favoris
+
+Permet à l'utilisateur authentifié d'organiser ses favoris par dossiers personnalisés.
+
+| Méthode & URL | Description | Corps / Réponse |
+| :--- | :--- | :--- |
+| `GET /v1/users/me/favorite-groups` | Liste mes groupes de favoris | `200 OK` — Tableau de `FavoriteGroup` |
+| `POST /v1/users/me/favorite-groups` | Créer un groupe | Body `{ "nom": "Terrains Tevragh Zeina" }` → `201 Created` |
+| `PUT /v1/users/me/favorite-groups/:groupId` | Renommer un groupe | Body `{ "nom": "Nouveau nom" }` → `200 OK` |
+| `DELETE /v1/users/me/favorite-groups/:groupId` | Supprimer un groupe | `200 OK` `{ "message": "Groupe de favoris supprimé" }` |
+| `POST /v1/users/me/favorite-groups/:groupId/properties/:propertyId` | Ajouter un bien au groupe *(l'ajoute aussi aux favoris si absent)* | `200 OK` — Objet `FavoriteGroup` mis à jour |
+| `DELETE /v1/users/me/favorite-groups/:groupId/properties/:propertyId` | Retirer un bien du groupe | `200 OK` — Objet `FavoriteGroup` mis à jour |
+
+#### Exemple de réponse (`GET /v1/users/me/favorite-groups`)
+```json
+[
+  {
+    "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+    "nom": "Terrains Tevragh Zeina",
+    "nombre_biens": 5,
+    "date_creation": "2026-12-01T00:00:00Z"
+  }
+]
+```
+
+---
+
+### 5.12 Téléverser un document foncier
 
 Permet au propriétaire d'un bien (ou à un `admin`) de déposer un justificatif juridique ou technique scellé par empreinte `SHA-256`.
 
@@ -997,7 +1091,175 @@ Retourne l'historique paginé des factures d'abonnement et de déverrouillage à
 
 ---
 
-## 11. Documentation Interactive OpenAPI / Swagger UI (`/api/docs`)
+## 11. Référentiels Publics (`/v1/cities` & `/v1/property-types`)
+
+Ces endpoints publics alimentent les sélecteurs (pickers) de l'application mobile.
+
+* **`GET /v1/cities`** *(alias `GET /cities`)* — Liste des villes actives (FR & AR) :
+  ```json
+  [
+    { "id": "uuid", "nom_fr": "Nouakchott", "nom_ar": "نواكشوط", "actif": true },
+    { "id": "uuid", "nom_fr": "Nouadhibou", "nom_ar": "نواذيبو", "actif": true }
+  ]
+  ```
+* **`GET /v1/property-types`** *(alias `GET /property-types`)* — Liste des types de biens actifs :
+  ```json
+  [
+    { "id": "uuid", "code": "terrain", "nom_fr": "Terrain", "nom_ar": "أرض", "icone": "terrain", "actif": true }
+  ]
+  ```
+
+---
+
+## 12. Endpoints Back-Office Administrateur (`/v1/admin/**`)
+
+> **Sécurité & Audit :**
+> * Tous les endpoints `/v1/admin/**` *(alias `/admin/**`)* exigent un JWT valide avec le rôle **`admin`**, **`super_admin`** ou **`administrateur`** (`403 FORBIDDEN` sinon).
+> * Toutes les actions sensibles (modération KYC, gestion des rôles, créations/modifications/désactivations/suppressions) sont automatiquement enregistrées dans `public.audit_log`.
+
+### 12.1 Gestion des Utilisateurs & Comptes de test
+
+| Méthode & URL | Paramètres / Corps | Description |
+| :--- | :--- | :--- |
+| `GET /v1/admin/users` | `?role=&kyc=&plan=&q=&page=1&per_page=20` | Liste paginée de tous les utilisateurs (filtre `kyc` accepte `true`, `false` ou `non_verifie\|en_attente\|approuve\|refuse`) |
+| `GET /v1/admin/users/:id` | — | Détail complet d'un utilisateur (`UserDto`) |
+| `PUT /v1/admin/users/:id` | `{ "role": "...", "statut": "actif\|inactif\|suspendu", "plan": "..." }` | Met à jour le rôle, le statut actif/suspendu ou le plan d'un utilisateur |
+| `DELETE /v1/admin/users/:id` | — | Désactive logiquement un utilisateur (`est_actif = false`) |
+| `PUT /v1/admin/users/:id/role` | `{ "role_id": "uuid" }` | Assigne un rôle référentiel (et ses permissions) à un utilisateur |
+| `POST /v1/admin/users/test` | `{ "nom": "...", "prenom": "...", "telephone": "+222...", "email": "...", "role": "notaire", "kyc_verifie": true }` | Crée un utilisateur fictif pour tests (`201 Created`) |
+
+---
+
+### 12.2 Annonces & Statistiques Dashboard
+
+* **`GET /v1/admin/properties`** — Liste paginée de toutes les annonces (tous statuts confondus : `brouillon`, `soumis`, `en_verification`, `publie`, etc.)
+  * **Query Params :** `?status=&type=&ville=&owner_id=&page=1&per_page=20`
+* **`GET /v1/admin/dashboard/stats`** — Statistiques globales de la plateforme :
+  ```json
+  {
+    "total_users": 124,
+    "total_properties": 87,
+    "total_subscriptions_actives": 18,
+    "revenus_mois": 245000.00,
+    "kyc_en_attente": 6,
+    "annonces_en_attente": 9
+  }
+  ```
+
+---
+
+### 12.3 Types de Biens
+
+| Méthode & URL | Corps | Description |
+| :--- | :--- | :--- |
+| `GET /v1/admin/property-types` | — | Liste complète des types de biens (actifs et inactifs) |
+| `POST /v1/admin/property-types` | `{ "nom_fr": "Terrain", "nom_ar": "أرض", "icone": "terrain", "actif": true }` | Crée un nouveau type de bien (`201 Created`) |
+| `PUT /v1/admin/property-types/:id` | `{ "nom_fr": "...", "nom_ar": "...", "icone": "...", "actif": true }` | Modifie un type de bien |
+| `DELETE /v1/admin/property-types/:id` | — | Supprime un type de bien (`409 CONFLICT` s'il est utilisé par des annonces actives) |
+
+---
+
+### 12.4 Villes FR/AR
+
+| Méthode & URL | Corps | Description |
+| :--- | :--- | :--- |
+| `GET /v1/admin/cities` | — | Liste complète des villes (admin) |
+| `POST /v1/admin/cities` | `{ "nom_fr": "Nouakchott", "nom_ar": "نواكشوط", "actif": true }` | Ajoute une ville (`201 Created`) |
+| `PUT /v1/admin/cities/:id` | `{ "nom_fr": "...", "nom_ar": "...", "actif": true }` | Modifie une ville |
+| `DELETE /v1/admin/cities/:id` | — | Supprime une ville |
+
+---
+
+### 12.5 Modération KYC
+
+* **`GET /v1/admin/kyc`** — Liste paginée des dossiers KYC (`?statut=en_attente|approuve|refuse&page=1&per_page=20`)
+* **`GET /v1/admin/kyc/:userId`** — Détail complet du dossier KYC :
+  ```json
+  {
+    "user_id": "918429d3-3966-4846-a1a7-baa9a5375b96",
+    "nom": "Mint Salem",
+    "prenom": "Amina",
+    "nni": "9876543210",
+    "photo_recto_url": "http://localhost:8080/uploads/kyc/.../recto.jpg",
+    "photo_verso_url": "http://localhost:8080/uploads/kyc/.../verso.jpg",
+    "photo_selfie_url": "http://localhost:8080/uploads/kyc/.../selfie.jpg",
+    "statut": "en_attente",
+    "date_soumission": "2026-12-01T00:00:00Z",
+    "motif_refus": null
+  }
+  ```
+* **`PATCH /v1/admin/kyc/:userId`** — Approuver ou refuser un dossier KYC *(notifie l'utilisateur in-app, met à jour les documents et journalise l'action)* :
+  ```json
+  { "statut": "approuve" }
+  ```
+  *Ou en cas de refus (`motif_refus` obligatoire) :*
+  ```json
+  { "statut": "refuse", "motif_refus": "Photo recto illisible" }
+  ```
+
+---
+
+### 12.6 Agents de Terrain & Négociateurs
+
+> Gérés exclusivement depuis le back-office administrateur (retirés du self-service mobile `PUT /v1/users/me/role`).
+
+| Méthode & URL | Paramètres / Corps | Description |
+| :--- | :--- | :--- |
+| `GET /v1/admin/agents` | `?type=terrain\|negociateur&zone=&page=1&per_page=20` | Liste paginée des agents |
+| `POST /v1/admin/agents` | `{ "user_id": "uuid", "zone": "Tevragh Zeina", "type": "terrain\|negociateur" }` | Crée un agent et synchronise le rôle de l'utilisateur (`201 Created`) |
+| `PUT /v1/admin/agents/:id` | `{ "zone": "...", "type": "terrain\|negociateur", "est_actif": true }` | Met à jour un agent |
+| `DELETE /v1/admin/agents/:id` | — | Désactive un agent (`est_actif = false`) |
+| `GET /v1/admin/agents/:id/missions` | `?page=1&per_page=20` | Liste paginée des missions terrain de l'agent |
+| `GET /v1/admin/agents/:id/stats` | — | Statistiques de performance de l'agent |
+
+#### Réponse `GET /v1/admin/agents/:id/stats`
+```json
+{
+  "missions_total": 12,
+  "missions_completees": 9,
+  "mandats_actifs": 4,
+  "taux_completion": 75.0
+}
+```
+
+---
+
+### 12.7 Rôles & Permissions
+
+| Méthode & URL | Corps | Description |
+| :--- | :--- | :--- |
+| `GET /v1/admin/roles` | — | Liste de tous les rôles (incluant `notaire`, `expert_foncier`, `avocat`, `super_admin`, etc.) |
+| `POST /v1/admin/roles` | `{ "nom": "notaire", "description": "Accès aux documents fonciers et validation de titres", "permissions": ["view_documents", "validate_titres", "view_properties"] }` | Crée un nouveau rôle (`201 Created`) |
+| `PUT /v1/admin/roles/:id` | `{ "nom": "...", "description": "...", "permissions": ["..."] }` | Met à jour un rôle |
+| `DELETE /v1/admin/roles/:id` | — | Supprime un rôle non système (`403` si rôle système, `409` si encore assigné) |
+
+---
+
+### 12.8 Titres Fonciers
+
+* **`GET /v1/admin/titres-fonciers`** — Liste paginée des titres fonciers enregistrés (`?type_titre=titre_foncier|permis_occuper|concession|autre&q=&page=1&per_page=20`)
+* **`GET /v1/admin/titres-fonciers/:reference`** — Consulter un titre foncier par sa référence (ex. `TF-12345-NKC`) :
+  ```json
+  {
+    "titre_foncier": "TF-12345-NKC",
+    "type_titre": "titre_foncier",
+    "bien_id": "550e8400-e29b-41d4-a716-446655440000",
+    "bien_reference": "FM-2026-00001",
+    "bien_titre": "Terrain angle Tevragh Zeina",
+    "ville": "Nouakchott",
+    "ville_ar": "نواكشوط",
+    "statut_bien": "publie",
+    "est_verifie": true,
+    "proprietaire_id": "918429d3-3966-4846-a1a7-baa9a5375b96",
+    "proprietaire_nom": "Ely Ould Vall",
+    "documents": [],
+    "date_creation": "2026-12-07T11:30:00Z"
+  }
+  ```
+
+---
+
+## 13. Documentation Interactive OpenAPI / Swagger UI (`/api/docs`)
 
 Conformément à la **Checklist Backend §13 (#14)** du Contrat API, la spécification **OpenAPI 3.1** et l'interface interactive **Swagger UI** sont accessibles publiquement sans authentification préalable :
 
@@ -1008,7 +1270,7 @@ Conformément à la **Checklist Backend §13 (#14)** du Contrat API, la spécifi
 
 ---
 
-## 12. Structure des Tokens JWT & Objet `User`
+## 14. Structure des Tokens JWT, Objet `User` & Enums
 
 ### Claims contenus dans l'`access_token`
 ```json
@@ -1022,11 +1284,14 @@ Conformément à la **Checklist Backend §13 (#14)** du Contrat API, la spécifi
 }
 ```
 
-### Valeurs des Enums principaux
-* **`UserRole` :** `particulier`, `proprietaire`, `apporteur`, `agent_terrain`, `negociateur`, `verificateur`, `gestionnaire_locatif`, `admin`
-* **`PropertyType` :** `terrain`, `maison`, `appartement`, `bureau`, `commercial`, `autre`
-* **`PropertyStatus` :** `brouillon`, `soumis`, `en_verification`, `verifie`, `rejete`, `publie`, `archive`
+### Valeurs des Enums & Référentiels principaux
+* **`UserRole` (référentiel dynamique `role`) :** `particulier`, `proprietaire`, `apporteur`, `agent_terrain`, `negociateur`, `verificateur`, `gestionnaire_locatif`, `notaire`, `expert_foncier`, `avocat`, `admin`, `super_admin` *(extensible via `/v1/admin/roles`)*
+* **`StatutKyc` :** `non_verifie`, `en_attente`, `approuve`, `refuse`
+* **`PropertyType` (référentiel dynamique `type_bien`) :** `terrain`, `maison`, `appartement`, `bureau`, `commercial`, `villa`, `immeuble`, `ferme`, `entrepot`, `autre` *(extensible via `/v1/admin/property-types`)*
+* **`PropertyStatus` :** `brouillon`, `soumis`, `en_verification`, `verifie`, `rejete`, `publie`, `vendu`, `loue`, `archive`
 * **`TransactionType` :** `vente`, `location`, `colocation`
+* **`TypeTitreFoncier` :** `titre_foncier`, `permis_occuper`, `concession`, `autre`
+* **`TypeAgent` :** `terrain`, `negociateur`
 * **`DocumentType` :** `titre_foncier`, `acte_vente`, `permis_construire`, `photo`, `plan`, `autre`
 * **`SubscriptionPlan` :** `gratuit`, `basic`, `premium`, `vip`
 * **`MandatType` :** `simple`, `exclusif`, `vente_simple`, `vente_exclusive`, `location`, `gestion_locative`
@@ -1036,7 +1301,7 @@ Conformément à la **Checklist Backend §13 (#14)** du Contrat API, la spécifi
 
 ---
 
-## 13. Format Standardisé des Erreurs & Localisation (`fr` / `ar`)
+## 15. Format Standardisé des Erreurs & Localisation (`fr` / `ar`)
 
 ```json
 {
@@ -1054,16 +1319,16 @@ Conformément à la **Checklist Backend §13 (#14)** du Contrat API, la spécifi
 | :---: | :--- | :--- |
 | `400` | `VALIDATION_ERROR` | Champ manquant, format invalide (`details` par champ en `snake_case`) ou JSON mal formé |
 | `401` | `UNAUTHORIZED` | OTP invalide/expiré, `access_token` manquant/expiré, ou `refresh_token` déjà consommé |
-| `403` | `FORBIDDEN` | Compte suspendu, tentative de modifier le bien d'un tiers, plafond d'annonces atteint, ou rôle insuffisant |
+| `403` | `FORBIDDEN` | Compte suspendu, **KYC non vérifié (`kyc_verifie == false`) lors de `POST /v1/properties`**, tentative d'auto-attribution d'un rôle admin/agent, plafond d'annonces atteint, ou rôle insuffisant |
 | `404` | `NOT_FOUND` | URL ou ressource inexistante (ou bien non publié appartenant à un tiers) |
-| `409` | `CONFLICT` | Doublon (ex. numéro ou email déjà utilisé, ou conflit d'exclusivité de mandat) |
+| `409` | `CONFLICT` | Doublon (numéro, email, nom de groupe/ville/rôle/type), suppression d'un rôle/type encore utilisé, ou conflit d'exclusivité de mandat |
 | `413` | `FILE_TOO_LARGE` | Fichier supérieur à la taille maximale autorisée (5 Mo par photo de bien/mission, 10 Mo pour documents/KYC) |
 | `429` | `RATE_LIMITED` | Plus de 3 demandes d'OTP par minute (inclut le header HTTP `Retry-After`) |
 | `500` | `INTERNAL_ERROR` | Erreur interne du serveur (aucune trace technique exposée) |
 
 ---
 
-## 14. Enveloppe de Pagination & Coordonnées GPS
+## 16. Enveloppe de Pagination & Coordonnées GPS
 
 ```json
 {

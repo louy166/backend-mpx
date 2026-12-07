@@ -24,8 +24,10 @@ public class OpenApiConfig {
                         .title("Foncier Mauritanie (MPX) — API Backend")
                         .version("v1")
                         .description("""
-                                Contrat API Backend officiel pour les applications Mobile (React Native) et Web Admin (Angular) de Foncier Mauritanie (MPX).
-                                - Authentification stateless JWT + SMS OTP (`/auth/*`)
+                                Contrat API Backend officiel pour les applications Mobile (React Native) et Back-Office Admin (Angular) de Foncier Mauritanie (MPX).
+                                - Préfixe `/v1/*` activé sur tous les endpoints (double mapping conservé à la racine pour rétrocompatibilité)
+                                - Authentification stateless JWT + OTP SMS ou Email (`/v1/auth/*`)
+                                - Back-Office Administrateur sécurisé (`admin` / `super_admin`) & journalisation d'audit (`/v1/admin/*`)
                                 - Géolocalisation PostGIS `geography(Point, 4326)` & floutage anti-contournement (`N3`)
                                 - Tous les payloads JSON utilisent strictement `snake_case` et des dates ISO-8601 UTC.
                                 """))
@@ -36,6 +38,6 @@ public class OpenApiConfig {
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
                                 .bearerFormat("JWT")
-                                .description("Saisir uniquement l'`access_token` JWT obtenu via `POST /auth/verify-otp`")));
+                                .description("Saisir uniquement l'`access_token` JWT obtenu via `POST /v1/auth/verify-otp`")));
     }
 }

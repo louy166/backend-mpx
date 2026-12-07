@@ -23,7 +23,7 @@ import lombok.experimental.SuperBuilder;
 import mr.foncier_api.entity.base.AuditableEntity;
 import mr.foncier_api.enums.NiveauVerification;
 import mr.foncier_api.enums.StatutBien;
-import mr.foncier_api.enums.TypeBien;
+import mr.foncier_api.enums.TypeTitreFoncier;
 import mr.foncier_api.enums.TypeTransactionBien;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -48,7 +48,8 @@ import java.util.UUID;
         @Index(name = "idx_bien_identifiant_parcellaire", columnList = "identifiant_parcellaire_national"),
         @Index(name = "idx_bien_statut_type_prix", columnList = "statut, type, prix"),
         @Index(name = "idx_bien_ville", columnList = "ville"),
-        @Index(name = "idx_bien_proprietaire_id", columnList = "proprietaire_id")
+        @Index(name = "idx_bien_proprietaire_id", columnList = "proprietaire_id"),
+        @Index(name = "idx_bien_titre_foncier", columnList = "titre_foncier")
     }
 )
 public class Bien extends AuditableEntity {
@@ -57,10 +58,13 @@ public class Bien extends AuditableEntity {
     @Column(name = "reference", nullable = false, unique = true, length = 30)
     private String reference;
 
-    @NotNull
-    @Enumerated(EnumType.STRING)
-    @Column(name = "type", nullable = false, length = 30)
-    private TypeBien type;
+    @NotBlank
+    @Column(name = "type", nullable = false, length = 50)
+    private String type;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "type_bien_id")
+    private PropertyType typeBienRef;
 
     @NotNull
     @Enumerated(EnumType.STRING)
@@ -123,8 +127,31 @@ public class Bien extends AuditableEntity {
     @Column(name = "ville", length = 100)
     private String ville;
 
+    @Column(name = "ville_ar", length = 100)
+    private String villeAr;
+
     @Column(name = "quartier_nom", length = 100)
     private String quartierNom;
+
+    @Builder.Default
+    @Column(name = "est_bati")
+    private Boolean estBati = false;
+
+    @Builder.Default
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "rues_adjacentes", columnDefinition = "text[]")
+    private String[] ruesAdjacentes = new String[0];
+
+    @Min(0)
+    @Column(name = "nombre_etages")
+    private Integer nombreEtages;
+
+    @Column(name = "titre_foncier", length = 100)
+    private String titreFoncier;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type_titre", length = 30)
+    private TypeTitreFoncier typeTitre;
 
     /**
      * Coordonnées GPS réelles — JAMAIS exposées avant le niveau N3 (EX-030, EX-120).

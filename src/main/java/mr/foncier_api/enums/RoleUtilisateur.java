@@ -11,6 +11,10 @@ public enum RoleUtilisateur {
     partenaire_agree,
     acquereur_vip,
     charge_affaires_capital,
+    notaire,
+    expert_foncier,
+    avocat,
     administrateur,
-    admin
+    admin,
+    super_admin
 }
